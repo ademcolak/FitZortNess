@@ -7,11 +7,13 @@ Projenin çıkış noktası bu [LinkedIn gönderisi](https://www.linkedin.com/po
 ## Özellikler
 
 - **Program üretimi ve analizi**: hedef, seviye, ekipman, sakatlık/kısıt bilgisine göre deterministik kural motoruyla haftalık program kurar; kullanıcının yazdığı veya fotoğrafını gönderdiği mevcut programı analiz eder.
-- **LLM sohbet katmanı**: genel sohbeti ve program araçlarını (`prepare_training_program`, `analyze_training_program`, `discard_training_draft`) tool-calling ile yöneten bir ajan; OpenAI Responses API veya OpenAI-uyumlu yerel bir endpoint ile çalışabilir.
+- **LLM sohbet katmanı**: genel sohbeti ve program araçlarını (`prepare_training_program`, `analyze_training_program`, `get_active_program`, `explain_exercise_form`, `log_workout`, `discard_training_draft`) tool-calling ile yöneten bir ajan; OpenAI Responses API veya OpenAI-uyumlu yerel bir endpoint ile çalışabilir.
 - **Görsel program okuma**: Telegram'a gönderilen ekran görüntüsü/fotoğraftan program satırlarını çıkarır ve aynı analiz motorundan geçirir.
 - **Güvenlik/triyaj kuralları**: acil ve önleyici sağlık uyarıları modelden bağımsız, deterministik kurallarla tetiklenir.
 - **Kaynaklı bilgi tabanı**: spor/antrenman iddiaları `knowledge/` altındaki şema doğrulanmış kaynaklardan gelir; marka tanımı, resmi kural ve güncelliği gereken iddialar birbirinden ayrılır.
 - **Egzersiz görselleri**: onaylı GIF'ler yalnızca `media/exercise-media.json` manifestindeki lisanslı, hash doğrulanmış kaynaklardan sunulur (bkz. [media/README.md](./media/README.md)).
+- **Kullanıcı komutları**: aktif programı ve profili görme, antrenman günlüğü özeti, kullanıcının kendi verisini silmesi (bkz. [Komutlar](#komutlar)).
+- **Antrenman günlüğü**: kullanıcının sohbette bildirdiği hareket, set, tekrar ve ağırlık `log_workout` aracıyla kaydedilir; `/gunluk` son kayıtları özetler.
 - **Admin araçları**: kullanıcı/kullanım/log/hata görüntüleme, oturum değerlendirme, geri bildirim özetleri ve veri silme komutları.
 
 ## Gereksinimler
@@ -48,6 +50,27 @@ npm run bot           # veri setini/medyayı içe aktarır, smoke test çalışt
 npm test              # birim ve entegrasyon testleri
 ```
 
+## Komutlar
+
+Bot esas olarak serbest metinle kullanılır; komutlar kayıtlı veriyi görmek ve silmek içindir. Komutlar günlük mesaj limitine sayılmaz. Kişisel veri içeren komutlar yalnızca özel sohbette çalışır.
+
+| Komut | Açıklama |
+| --- | --- |
+| `/start` | Karşılama mesajı. |
+| `/help` | Komut listesi (adminlerde admin komutlarıyla birlikte). |
+| `/program` | Kayıtlı aktif antrenman programını gösterir; yoksa nasıl oluşturulacağını söyler. |
+| `/profil` | Kayıtlı hedef, seviye, haftalık gün, ekipman ve kısıt bilgilerini gösterir. |
+| `/gunluk` | Son beş antrenman gününün kayıtlarını ve son 7 günün toplamını gösterir. |
+| `/verimi_sil` | Kullanıcının kendi verisini siler. İki adımlıdır: önce ne silineceğini açıklar, `/verimi_sil onayla` ile siler. Telegram kullanıcı ID'si ve o günün mesaj sayacı (günlük limit için) kalır. |
+
+Admin komutları (`/admin_users`, `/admin_usage`, `/admin_logs`, `/admin_errors`, `/admin_evaluate`, `/admin_insights`, `/admin_feedback`, `/admin_reset_limit`, `/admin_clear_user`, `/admin_delete_user`, `/admin_clear_all`) yalnızca admin ID'lerine ve özel sohbette açıktır; silme komutları `CONFIRM` ister.
+
+## Testler ve CI
+
+`npm test` (`node --test`) tüm birim ve entegrasyon testlerini koşar. Testler geçici veritabanı kullanır; Telegram ve model çağrıları sahte `fetch` ile karşılanır.
+
+GitHub Actions ([.github/workflows/test.yml](./.github/workflows/test.yml)) her push ve pull request'te Node 24 ile `npm ci` ve `npm test` çalıştırır. Egzersiz veri seti depoda tutulmadığı için ona bağlı tek test (`test/bootstrap.integration.test.js`) CI'da gerekçesiyle atlanır; veri seti indirilmiş yerel kurulumda koşar.
+
 ## Ortam değişkenleri
 
 En önemlileri; tam liste için [.env.example](./.env.example):
@@ -66,7 +89,12 @@ En önemlileri; tam liste için [.env.example](./.env.example):
 ```
 src/
   bot.js              Telegram mesaj döngüsü, komut yönlendirme, oturum akışı
-  coachTools.js        LLM ajanının çağırabildiği araçlar (program üret/analiz et/taslağı iptal et)
+  userCommands.js      Kullanıcı komutları (/program, /profil, /gunluk, /verimi_sil, /help)
+  adminCommands.js     Admin komutları ve sorguları
+  userData.js          Kullanıcı verisi silme (admin ve kullanıcı komutları ortak kullanır)
+  workoutLog.js        Antrenman günlüğü: kayıt, son kayıtlar, haftalık toplam
+  pollingBackoff.js    Polling hatalarında üst sınırlı artan bekleme
+  coachTools.js        LLM ajanının çağırabildiği araçlar (program üret/analiz et/oku, hareket formu, günlük, taslağı iptal et)
   openaiClient.js       Sohbet/agent isteklerini kurar, bilgi tabanı bağlamını ekler
   llmProvider.js        Responses / Chat Completions API istemcisi ve tool-calling döngüsü
   programEngine.js       Kural motoru: program üretimi ve analiz

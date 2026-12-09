@@ -1,28 +1,36 @@
 # Durum
-Tarih: 2026-12-09 · Dal: main · Son commit: ecd6264 · Yazan: Claude
+Tarih: 2026-12-09 · Dal: claude/kullanici-akislari · Son commit: eda2e9b (+ belge commit'i) · Yazan: Claude
 
 ## Şu an
-Proje zaten kurulu (`node_modules`, `.env`, veri seti, veritabanı yerinde). `origin/main` ile aynı commit'te.
-Çalışma kopyasında Ağustos'tan kalma commit edilmemiş iş var: hareket formu akışı sabit şablondan LLM
-aracına (`explain_exercise_form`) taşınmış. 6 kaynak/test dosyası değişik, 1 yeni entegrasyon testi
-(`test/exerciseFormConversation.integration.test.js`).
-Bu çalışma kopyasıyla `node --test`: 194 test, 194 geçti (Linux, Node 22.23; proje Node 24+ istiyor).
-Commit edilmemiş ayrıca: `.beyin/`, `AGENTS.md`, `CLAUDE.md`.
+Dal `main`den (ecd6264) ayrıldı, push edilmedi, birleştirilmedi. Çalışma kopyası temiz.
+`node --test`: 228 test, 228 geçti (Linux, Node 22.23; proje Node 24+ istiyor).
+Temiz checkout'ta (.env, vendor/, yerel DB yok): 227 geçti, 1 gerekçeli atlandı (gerçek veri seti testi).
+Bot bu oturumda çalıştırılmadı; yeni komutlar gerçek Telegram'da denenmedi.
 
 ## Yapılan
-- Depo incelendi, testler koşuldu, bulgular ve plan yazıldı: wiki/plan.md.
-- Koda dokunulmadı.
+- Hareket formu işi commit edildi (`explain_exercise_form`). Model yokken/hata verince onaylı animasyonlu
+  hareketler için veri seti talimatı doğrudan gönderiliyor (gerileme düzeltildi).
+- CI: `.github/workflows/test.yml` (Node 24, `npm ci`, `npm test`).
+- Kullanıcı komutları: `/program`, `/profil`, `/gunluk`, `/verimi_sil` (iki adımlı), `/help`. Telegram menüsü güncellendi.
+- Ajan araçları: `get_active_program`, `log_workout`.
+- Antrenman günlüğü: `workout_logs` tablosu, `src/workoutLog.js`.
+- İç yapı: `src/adminCommands.js`, `src/userData.js` (ortak silme), `src/pollingBackoff.js` (3 sn → 60 sn).
 
 ## Sıradaki
-1. Yereldeki hareket formu değişikliğini gözden geçirip commit et (kullanıcı kararı).
-2. GitHub Actions ile `npm test` (Node 24).
-3. Kullanıcı komutları: aktif programı göster, kendi verimi sil.
+1. Dalı gözden geçirip `main`e al, GitHub'da CI'ın Node 24 ile geçtiğini doğrula.
+2. Yeni komutları gerçek botta dene (menü, `/verimi_sil onayla`, modelle `log_workout`).
+3. Günlükten haftalık uyum ve yük önerisi (plan Aşama 2'nin kalanı).
+4. `PRAGMA user_version` ile numaralı migrasyon; lint (bağımlılık eklemeden yapılmadı).
 
 ## Açık konular
 - Windows'taki Node sürümü 24+ mı? Doğrulanmadı.
-- Egzersiz veri seti yalnız ticari olmayan kullanıma izinli; botun herkese açılması ya da ücretli olması
-  bu lisansla çelişir.
-- `git status` README ve `conversationContext` dosyalarını da değişmiş gösterebilir; fark yalnız satır sonu.
+- Veri seti lisansı yalnız ticari olmayan kullanıma izinli; açık pilot ya da ücretli kullanımla çelişir.
+- `/verimi_sil` Telegram ID'sini ve günlük sayacı bırakıyor (limit aşılmasın diye). Tam silme isteniyorsa karar gerek.
+- Günlük ve limit tarihleri UTC; Türkiye saatiyle 00:00-03:00 arası kayıt önceki güne yazılır.
+- Model yokken günlüğe kayıt eklenemez (yalnız `log_workout` aracı yazar); `/gunluk` okur.
+- DB_PATH ayarlamayan bazı testler depo klasöründe koşunca `./data/fitzortness.db` dosyasını açıyor.
+- Çoğu entegrasyon testi depo klasöründe koştuğu için yerel `.env` ve allowlist dosyalarını okur;
+  yalnız yeni yazılanlar geçici klasörde koşuyor.
 
 ## Denendi, olmadı
-- Yok.
+- Arka planda (`nohup`) test koşmak: device_bash çağrısı bitince süreç ölüyor. Testler iki parça koşulmalı.
