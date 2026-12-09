@@ -1,5 +1,5 @@
 import Ajv2020 from "ajv/dist/2020.js";
-import { getDb, json, logInteraction, parseJson } from "./db.js";
+import { getActiveProgram, getDb, json, logInteraction, parseJson } from "./db.js";
 import { formatAnalysis, formatProgram } from "./formatters.js";
 import { validateTrainingDaysAnswer } from "./inputValidation.js";
 import { requiresSportSpecificPlanning } from "./knowledgeBase.js";
@@ -74,6 +74,16 @@ export const COACH_TOOLS = [
   },
   {
     type: "function",
+    name: "get_active_program",
+    description: "Kullanici daha once olusturulup kaydedilmis aktif antrenman programini gormek, hatirlamak ya da o program hakkinda soru sormak istediginde kullan. Yeni program olusturmak veya kullanicinin yazdigi bir programi analiz etmek icin kullanma.",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      properties: {}
+    }
+  },
+  {
+    type: "function",
     name: "discard_training_draft",
     description: "Kullanici yarim kalan program olusturma veya program analizi isini acikca iptal etmek, silmek ya da bos vermek istediginde kullan. Konu degistirmeyi iptal sayma; taslak konu degisince zaten beklemede kalir.",
     parameters: {
@@ -127,6 +137,7 @@ export function createCoachToolExecutor(userId, { userMessage = "", database = g
     if (name === "prepare_training_program") return prepareTrainingProgram(userId, args, database, userMessage);
     if (name === "analyze_training_program") return analyzeTrainingProgram(userId, args, database);
     if (name === "discard_training_draft") return discardTrainingDraft(userId, args, database);
+    if (name === "get_active_program") return readActiveProgram(userId, database);
     if (name === "explain_exercise_form") return explainExerciseForm(userId, args, database, onExerciseAnimation);
   };
 }
@@ -145,6 +156,22 @@ function discardTrainingDraft(userId, args, database) {
     WHERE user_id = ? AND kind = ? AND status = 'draft'
   `).run(userId, args.kind);
   return { status: result.changes ? "discarded" : "not_found", kind: args.kind };
+}
+
+function readActiveProgram(userId, database) {
+  const active = getActiveProgram(userId, database);
+  if (!active) {
+    return {
+      status: "not_found",
+      instruction: "Kullanicinin kayitli aktif programi yok. Program uydurma; isterse birlikte yeni bir program hazirlayabileceginizi soyle."
+    };
+  }
+  return {
+    status: "found",
+    created_at: active.created_at,
+    program_text: formatProgram(active.program, null),
+    instruction: "Kullanici programi gormek istediyse metni eksiksiz aktar; belirli bir soru sorduysa yalnizca ilgili kismi kullan. Yeni hareket veya kural ekleme."
+  };
 }
 
 function explainExerciseForm(userId, args, database, onExerciseAnimation) {

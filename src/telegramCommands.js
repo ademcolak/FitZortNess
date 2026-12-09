@@ -1,10 +1,13 @@
+import { USER_COMMANDS } from "./userCommands.js";
+
 const ADMIN_TELEGRAM_COMMANDS = [
-  { command: "help", description: "Admin komutlarini goster" }
+  ...USER_COMMANDS.filter((item) => item.command !== "help"),
+  { command: "help", description: "Kullanici ve admin komutlarini goster" }
 ];
 
 export function getTelegramCommandSetupOperations(adminUserIds) {
   return [
-    { method: "deleteMyCommands", body: { scope: { type: "default" } } },
+    { method: "setMyCommands", body: { commands: USER_COMMANDS, scope: { type: "default" } } },
     ...adminUserIds.map((userId) => ({
       method: "setMyCommands",
       body: {

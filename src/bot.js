@@ -14,10 +14,12 @@ import { parseAndAnalyzeExtractedWorkout } from "./programEngine.js";
 import { getPreventiveTrainingSafetyResponse, getUrgentTrainingSafetyResponse } from "./safetyPolicy.js";
 import { createSessionEvaluator } from "./sessionEvaluator.js";
 import { getTelegramCommandSetupOperations } from "./telegramCommands.js";
+import { isUserCommand, parseCommand, runUserCommand, userHelpText } from "./userCommands.js";
+import { deleteUserData, findUserByTelegramId } from "./userData.js";
 import { sendApprovedAnimation } from "./telegramMedia.js";
 
 const sessionEvaluator = createSessionEvaluator({ tracker: conversationTracker, evaluateWithModel: evaluateConversationSession });
-const WELCOME_TEXT = "Merhaba! Ben FitZortNess, antrenman programi olusturma, program analizi ve genel fitness sorularinda yardimci oluyorum. Ne istersen dogal bir cumleyle yazabilirsin, ornegin \"kas kazanimi icin 4 gunluk program hazirla\" gibi.";
+const WELCOME_TEXT = "Merhaba! Ben FitZortNess, antrenman programi olusturma, program analizi ve genel fitness sorularinda yardimci oluyorum. Ne istersen dogal bir cumleyle yazabilirsin, ornegin \"kas kazanimi icin 4 gunluk program hazirla\" gibi. Komutlar icin /help yazabilirsin.";
 const ADMIN_COMMANDS = new Set([
   "/admin_users",
   "/admin_usage",
@@ -86,7 +88,7 @@ export async function handleMessage(message) {
     await send(chatId, WELCOME_TEXT);
     return;
   }
-  if (text?.startsWith("/") && !isAdminCommand) return;
+  if (text?.startsWith("/") && !isAdminCommand) return handleUserCommand(message, text);
 
   const user = getOrCreateUser(message.from);
   await maybeNotifyAdmin(chatId, user.id, isAdminUser);
@@ -134,7 +136,7 @@ export async function handleMessage(message) {
   };
 
   return runInConversationTurn(turn, async () => {
-    if (text === "/help" && isAdminUser) return send(chatId, adminHelpText());
+    if (text === "/help" && isAdminUser) return send(chatId, `${userHelpText()}\n\n${adminHelpText()}`);
     if (text.startsWith("/admin")) return handleAdminCommand(chatId, telegramUserId, text);
 
     const safetyResponse = getUrgentTrainingSafetyResponse(text) || getPreventiveTrainingSafetyResponse(text);
@@ -161,6 +163,20 @@ export async function handleMessage(message) {
 
     return chatWithCoach(chatId, user.id, text);
   });
+}
+
+// Kullanici komutlari kullanim limitine sayilmaz, konusma gecmisine yazilmaz ve
+// kayitli olmayan biri icin kullanici kaydi olusturmaz. Bilinmeyen komutlar sessizce yok sayilir.
+async function handleUserCommand(message, text) {
+  const { name, args } = parseCommand(text);
+  if (!isUserCommand(name)) return;
+  const chatId = message.chat.id;
+  if (name !== "/help" && message.chat.type !== "private") {
+    await send(chatId, "Bu komut kisisel veri icerdigi icin yalnizca ozel sohbette calisir.");
+    return;
+  }
+  const user = findUserByTelegramId(message.from.id);
+  await send(chatId, runUserCommand({ name, args, userId: user?.id ?? null }));
 }
 
 function classifyTurn(text, state, routedIntent) {
@@ -418,7 +434,7 @@ async function handleAdminCommand(chatId, telegramUserId, text) {
     }
     const user = findUserByTelegramId(arg);
     if (!user) return send(chatId, "Kullanici bulunamadi.");
-    deleteUserData(user.id, false);
+    deleteUserData(user.id);
     await send(chatId, `${arg} icin profil, mesaj, program, state ve feedback silindi. Kullanici kaydi duruyor.`);
     return;
   }
@@ -429,7 +445,7 @@ async function handleAdminCommand(chatId, telegramUserId, text) {
     }
     const user = findUserByTelegramId(arg);
     if (!user) return send(chatId, "Kullanici bulunamadi.");
-    deleteUserData(user.id, true);
+    deleteUserData(user.id, { deleteUser: true });
     await send(chatId, `${arg} tamamen silindi.`);
     return;
   }
@@ -442,33 +458,6 @@ async function handleAdminCommand(chatId, telegramUserId, text) {
   }
 
   await send(chatId, adminHelpText());
-}
-
-function findUserByTelegramId(telegramUserId) {
-  return getDb().prepare("SELECT * FROM users WHERE telegram_user_id = ?").get(String(telegramUserId));
-}
-
-function deleteUserData(userId, deleteUser) {
-  const db = getDb();
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    db.prepare("DELETE FROM feedback WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM interaction_logs WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM error_logs WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM usage_daily WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM messages WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM conversation_sessions WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM workout_programs WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM agent_drafts WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM user_state WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM user_memory WHERE user_id = ?").run(userId);
-    db.prepare("DELETE FROM user_profiles WHERE user_id = ?").run(userId);
-    if (deleteUser) db.prepare("DELETE FROM users WHERE id = ?").run(userId);
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
 }
 
 function adminHelpText() {

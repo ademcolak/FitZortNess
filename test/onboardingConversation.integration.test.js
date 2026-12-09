@@ -119,7 +119,7 @@ test("/start sends a one-time welcome and creates the user", () => {
   assert.equal(result.draftCount, 0);
 });
 
-for (const command of ["/profile", "/new_program", "/analyze_program", "/feedback", "/limits", "/reset", "/skip", "/help"]) {
+for (const command of ["/profile", "/new_program", "/analyze_program", "/feedback", "/limits", "/reset", "/skip"]) {
   test(`${command} has no effect for a normal user`, () => {
     const result = runMessages([command]);
 
@@ -131,7 +131,7 @@ for (const command of ["/profile", "/new_program", "/analyze_program", "/feedbac
   });
 }
 
-test("admin help lists only admin commands", () => {
+test("admin help lists the admin commands and none of the removed ones", () => {
   const result = runMessages(["/help"], { userId: 123, adminUserIds: "123" });
 
   assert.match(result.sent.at(-1), /Admin komutlari/i);

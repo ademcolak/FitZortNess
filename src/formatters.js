@@ -11,7 +11,10 @@ export function formatProgram(program, analysis) {
     lines.push("");
   }
 
-  if (analysis?.issues?.length) {
+  // analysis === null: kayitli program gosterilirken analiz bolumu atlanir.
+  if (analysis === null) {
+    lines.pop();
+  } else if (analysis?.issues?.length) {
     lines.push("Analiz notlari:");
     for (const issue of analysis.issues.slice(0, 5)) {
       lines.push(`- ${issue.muscle}: ${issue.type}, mevcut ${issue.current}, hedef min ${issue.recommended_min}`);

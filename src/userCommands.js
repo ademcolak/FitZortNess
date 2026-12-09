@@ -1,0 +1,105 @@
+import { getActiveProgram, getDb, getProfile } from "./db.js";
+import { formatProgram } from "./formatters.js";
+import { deleteUserData } from "./userData.js";
+
+export const USER_COMMANDS = [
+  { command: "program", description: "Aktif antrenman programini goster" },
+  { command: "profil", description: "Kayitli profil bilgilerini goster" },
+  { command: "verimi_sil", description: "Kayitli verilerimi sil" },
+  { command: "help", description: "Komutlari goster" }
+];
+
+const SELF_DELETE_CONFIRMATION = "onayla";
+const GOAL_LABELS = { muscle_gain: "kas kazanimi", fat_loss: "yag yakimi", strength: "kuvvet", general_fitness: "genel fitness" };
+const LEVEL_LABELS = { beginner: "baslangic", intermediate: "orta", advanced: "ileri" };
+const CREATE_PROGRAM_HINT = "Olusturmak icin normal bir cumleyle yazman yeterli, ornegin \"kas kazanimi icin 4 gunluk program hazirla\".";
+
+// "/program@BotAdi arg" -> { name: "/program", args: ["arg"] }
+export function parseCommand(text) {
+  const [rawName = "", ...args] = String(text || "").trim().split(/\s+/);
+  return { name: rawName.replace(/@\w+$/, "").toLowerCase(), args };
+}
+
+export function isUserCommand(name) {
+  return USER_COMMANDS.some((item) => `/${item.command}` === name);
+}
+
+export function userHelpText() {
+  return [
+    "Komutlar:",
+    ...USER_COMMANDS.map((item) => `/${item.command} - ${item.description}`),
+    "",
+    "Bunun disinda ne istersen dogal bir cumleyle yazabilirsin."
+  ].join("\n");
+}
+
+// userId null ise kullanici henuz kayitli degildir; komutlar kayit olusturmadan cevap verir.
+export function runUserCommand({ name, args = [], userId = null, database = getDb() }) {
+  if (name === "/help") return userHelpText();
+  if (name === "/program") return programText(userId, database);
+  if (name === "/profil") return profileText(userId, database);
+  if (name === "/verimi_sil") return deleteOwnData(userId, args, database);
+  return null;
+}
+
+function programText(userId, database) {
+  const active = userId === null ? null : getActiveProgram(userId, database);
+  if (!active) return `Kayitli aktif programin yok. ${CREATE_PROGRAM_HINT}`;
+  return [
+    `Aktif programin (${dateLabel(active.created_at)} tarihinde olusturuldu):`,
+    "",
+    formatProgram(active.program, null)
+  ].join("\n");
+}
+
+function profileText(userId, database) {
+  const profile = userId === null ? null : getProfile(userId, database);
+  if (!profile) {
+    return `Kayitli profilin yok. Program hazirlarken hedef, seviye, haftalik gun, ekipman ve kisit bilgilerini sorup kaydederim. ${CREATE_PROGRAM_HINT}`;
+  }
+
+  const lines = [
+    "Kayitli profilin:",
+    `- Hedef: ${GOAL_LABELS[profile.goal] || profile.goal || "belirtilmemis"}`,
+    `- Seviye: ${LEVEL_LABELS[profile.level] || profile.level || "belirtilmemis"}`,
+    `- Haftalik antrenman gunu: ${profile.days_per_week || "belirtilmemis"}`,
+    `- Ekipman: ${listLabel(profile.equipment, "belirtilmemis")}`,
+    `- Kisit/sakatlik: ${listLabel(profile.injuries, "yok")}`
+  ];
+  if (profile.priority_muscles?.length) lines.push(`- Oncelikli bolgeler: ${listLabel(profile.priority_muscles)}`);
+  if (profile.deemphasized_muscles?.length) lines.push(`- Geri planda tutulan bolgeler: ${listLabel(profile.deemphasized_muscles)}`);
+  if (profile.excluded_exercises?.length) lines.push(`- Istenmeyen hareketler: ${listLabel(profile.excluded_exercises)}`);
+  if (profile.preferred_split) lines.push(`- Tercih edilen split: ${profile.preferred_split}`);
+  if (profile.session_duration_min) lines.push(`- Seans suresi: ${profile.session_duration_min} dk`);
+  if (profile.age) lines.push(`- Yas: ${profile.age}`);
+  if (profile.height_cm) lines.push(`- Boy: ${profile.height_cm} cm`);
+  if (profile.weight_kg) lines.push(`- Kilo: ${profile.weight_kg} kg`);
+  lines.push(
+    "",
+    `Son guncelleme: ${dateLabel(profile.updated_at)}`,
+    "Bir bilgiyi degistirmek icin yeni program isterken degisen bilgiyi yazman yeterli. Tum verini silmek icin /verimi_sil."
+  );
+  return lines.join("\n");
+}
+
+function deleteOwnData(userId, args, database) {
+  if (String(args[0] || "").toLowerCase() !== SELF_DELETE_CONFIRMATION) {
+    return [
+      "Bu islem profilini, programlarini, yarim kalan taslaklarini, konusma gecmisini ve geri bildirimlerini kalici olarak siler; geri alinamaz.",
+      "Yalnizca Telegram kullanici ID'n ve bugunku mesaj sayacin (gunluk limit icin) kalir.",
+      `Onayliyorsan /verimi_sil ${SELF_DELETE_CONFIRMATION} yaz.`
+    ].join("\n");
+  }
+  if (userId === null) return "Sana ait kayitli veri yok.";
+  deleteUserData(userId, { keepUsage: true, clearDisplayName: true, database });
+  return "Verilerin silindi. Yeniden baslamak istersen yazman yeterli.";
+}
+
+function listLabel(values, emptyLabel = "") {
+  const items = (values || []).map((value) => String(value).trim()).filter(Boolean);
+  return items.length ? items.join(", ") : emptyLabel;
+}
+
+function dateLabel(timestamp) {
+  return String(timestamp || "").slice(0, 10) || "bilinmiyor";
+}

@@ -273,17 +273,23 @@ export function getOrCreateUser(telegramUser) {
   const database = getDb();
   const telegramUserId = String(telegramUser.id);
   let user = database.prepare("SELECT * FROM users WHERE telegram_user_id = ?").get(telegramUserId);
-  if (user) return user;
-
   const displayName = [telegramUser.first_name, telegramUser.last_name].filter(Boolean).join(" ") || telegramUser.username || telegramUserId;
+  if (user) {
+    // Kullanici verisini sildikten sonra yeniden yazarsa gorunen ad geri doldurulur.
+    if (user.display_name === null) {
+      database.prepare("UPDATE users SET display_name = ? WHERE id = ?").run(displayName, user.id);
+      user.display_name = displayName;
+    }
+    return user;
+  }
   database.prepare("INSERT INTO users (telegram_user_id, display_name) VALUES (?, ?)").run(telegramUserId, displayName);
   user = database.prepare("SELECT * FROM users WHERE telegram_user_id = ?").get(telegramUserId);
   database.prepare("INSERT OR IGNORE INTO user_memory (user_id, summary) VALUES (?, '')").run(user.id);
   return user;
 }
 
-export function getProfile(userId) {
-  const row = getDb().prepare("SELECT * FROM user_profiles WHERE user_id = ?").get(userId);
+export function getProfile(userId, database = getDb()) {
+  const row = database.prepare("SELECT * FROM user_profiles WHERE user_id = ?").get(userId);
   if (!row) return null;
   return {
     ...row,
@@ -293,6 +299,18 @@ export function getProfile(userId) {
     priority_muscles: parseJson(row.priority_muscles_json),
     deemphasized_muscles: parseJson(row.deemphasized_muscles_json)
   };
+}
+
+export function getActiveProgram(userId, database = getDb()) {
+  const row = database.prepare(`
+    SELECT program_json, created_at
+    FROM workout_programs
+    WHERE user_id = ? AND active = 1
+    ORDER BY id DESC
+    LIMIT 1
+  `).get(userId);
+  const program = parseJson(row?.program_json, null);
+  return program ? { program, created_at: row.created_at } : null;
 }
 
 export function saveMessage(userId, role, content) {
