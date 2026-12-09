@@ -13,7 +13,13 @@ async function withFreshDatabase(run, { userMessage = "" } = {}) {
     const { createCoachToolExecutor, getActiveCoachDrafts } = await import(`../src/coachTools.js?test=${Date.now()}-${Math.random()}`);
     const user = getOrCreateUser({ id: Math.floor(Math.random() * 1_000_000), first_name: "Test" });
     database = getDb();
-    await run({ database, user, execute: createCoachToolExecutor(user.id, { userMessage, database }), getDrafts: () => getActiveCoachDrafts(user.id, database) });
+    const animations = [];
+    const execute = createCoachToolExecutor(user.id, {
+      userMessage,
+      database,
+      onExerciseAnimation: (animation) => animations.push(animation)
+    });
+    await run({ database, user, execute, animations, getDrafts: () => getActiveCoachDrafts(user.id, database) });
   } finally {
     database?.close();
     rmSync(directory, { recursive: true, force: true });
@@ -117,5 +123,122 @@ test("free-text priority and deemphasized muscles are normalized to the canonica
     assert.deepEqual(result.collected.priority_muscles, ["abs"]);
     assert.deepEqual(getDrafts()[0].payload.priority_muscles, ["abs"]);
     assert.deepEqual(getDrafts()[0].payload.deemphasized_muscles, ["back"]);
+  });
+});
+
+function clearExerciseCatalog(database) {
+  database.exec("DELETE FROM exercise_media; DELETE FROM exercise_metadata; DELETE FROM exercises;");
+}
+
+function seedExercise(database, { id, name, equipment, target, instructions, animation = null }) {
+  database.prepare(`
+    INSERT INTO exercises (id, name, equipment, target, instructions_tr, secondary_muscles_json, raw_json)
+    VALUES (?, ?, ?, ?, ?, '[]', '{}')
+  `).run(id, name, equipment, target, instructions);
+  database.prepare(`
+    INSERT INTO exercise_metadata (exercise_id, movement_pattern, exercise_type, difficulty, metadata_status)
+    VALUES (?, 'horizontal_push', 'compound', 'intermediate', 'reviewed')
+  `).run(id);
+  if (!animation) return;
+  database.prepare(`
+    INSERT INTO exercise_media (
+      exercise_id, remote_url, media_type, source, source_url, license, license_url, attribution, sha256, enabled
+    ) VALUES (?, ?, 'image/gif', 'Test Source', 'https://example.test/source', 'CC BY-SA 4.0',
+      'https://example.test/license', 'Test Author', ?, 1)
+  `).run(id, animation, "3b34c6906f7eece822ea010af5ad778c45f86cfbed167b84e33b9f3f293f98b8");
+}
+
+test("a form question returns exercise knowledge the model can voice itself", async () => {
+  await withFreshDatabase(async ({ database, execute }) => {
+    clearExerciseCatalog(database);
+    seedExercise(database, {
+      id: "bench",
+      name: "Barbell Bench Press",
+      equipment: "barbell",
+      target: "pectorals",
+      instructions: "Kurek kemiklerini geriye al ve bari kontrollu indir."
+    });
+
+    const result = await execute("explain_exercise_form", { exercise_name: "bench press" });
+
+    assert.equal(result.status, "found");
+    assert.equal(result.exercise.name, "Barbell Bench Press");
+    assert.equal(result.exercise.target, "pectorals");
+    assert.equal(result.exercise.instructions, "Kurek kemiklerini geriye al ve bari kontrollu indir.");
+    assert.equal(result.animation_attached, false);
+    assert.doesNotMatch(JSON.stringify(result), /Test Author|example.test|CC BY-SA/i);
+  });
+});
+
+test("an approved animation is handed to the transport with its licence text verbatim", async () => {
+  await withFreshDatabase(async ({ database, execute, animations }) => {
+    clearExerciseCatalog(database);
+    seedExercise(database, {
+      id: "bench",
+      name: "Barbell Bench Press",
+      equipment: "barbell",
+      target: "pectorals",
+      instructions: "Kurek kemiklerini geriye al ve bari kontrollu indir.",
+      animation: "https://upload.wikimedia.org/example/bench.gif"
+    });
+
+    const result = await execute("explain_exercise_form", { exercise_name: "bench press" });
+
+    assert.equal(result.status, "found");
+    assert.equal(result.animation_attached, true);
+    assert.doesNotMatch(JSON.stringify(result), /Test Author|example.test|CC BY-SA/i);
+    assert.equal(animations.length, 1);
+    assert.equal(animations[0].remoteUrl, "https://upload.wikimedia.org/example/bench.gif");
+    assert.equal(animations[0].creditText, [
+      "Not: Animasyon genel gorsel referanstir; kisiye ozel teknik degerlendirme degildir.",
+      "Medya: Test Author",
+      "Kaynak: https://example.test/source",
+      "Lisans: CC BY-SA 4.0 - https://example.test/license"
+    ].join("\n"));
+  });
+});
+
+test("exercises with and without an approved animation return the same answer shape", async () => {
+  await withFreshDatabase(async ({ database, execute, animations }) => {
+    clearExerciseCatalog(database);
+    seedExercise(database, {
+      id: "bench",
+      name: "Barbell Bench Press",
+      equipment: "barbell",
+      target: "pectorals",
+      instructions: "Kurek kemiklerini geriye al ve bari kontrollu indir.",
+      animation: "https://upload.wikimedia.org/example/bench.gif"
+    });
+    seedExercise(database, {
+      id: "curl",
+      name: "Dumbbell Biceps Curl",
+      equipment: "dumbbell",
+      target: "biceps",
+      instructions: "Dirseklerini govdene sabitle."
+    });
+
+    const withAnimation = await execute("explain_exercise_form", { exercise_name: "bench press" });
+    const withoutAnimation = await execute("explain_exercise_form", { exercise_name: "dumbbell biceps curl" });
+
+    assert.deepEqual(Object.keys(withAnimation), Object.keys(withoutAnimation));
+    assert.equal(withAnimation.instruction, withoutAnimation.instruction);
+    assert.equal(withoutAnimation.status, "found");
+    assert.equal(animations.length, 1);
+  });
+});
+
+test("an unknown exercise is reported instead of guessed", async () => {
+  await withFreshDatabase(async ({ database, execute, animations }) => {
+    clearExerciseCatalog(database);
+    const result = await execute("explain_exercise_form", { exercise_name: "zort hareketi" });
+
+    assert.equal(result.status, "not_found");
+    assert.deepEqual(animations, []);
+  });
+});
+
+test("a form tool call without an exercise name is rejected", async () => {
+  await withFreshDatabase(async ({ execute }) => {
+    assert.deepEqual(await execute("explain_exercise_form", {}), { status: "error", error: "Gecersiz arac argumanlari." });
   });
 });

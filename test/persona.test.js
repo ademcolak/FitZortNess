@@ -58,3 +58,11 @@ test("the agent prompt no longer compensates for turns the transport now carries
   assert.doesNotMatch(prompt, /guncel istek gibi yorumlama/i);
   assert.match(prompt, /taslagi koru/i);
 });
+
+test("the agent routes form questions to the exercise tool and never writes the licence itself", () => {
+  const prompt = buildCoachSystemPrompt("", "agent");
+
+  assert.match(prompt, /egzersiz bilgisi aracini cagir/i);
+  assert.match(prompt, /kendi cumlelerinle anlat/i);
+  assert.match(prompt, /bu metinleri sen yazma/i);
+});

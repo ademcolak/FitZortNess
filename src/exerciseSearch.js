@@ -73,35 +73,35 @@ export function findExercises({ targetMuscles = [], equipment = [], patterns = [
     .map(toExercise);
 }
 
-export function findExerciseByName(name) {
+export function findExerciseByName(name, { database = getDb() } = {}) {
   const rawName = normalize(name).trim();
   const normalizedInput = normalizeExerciseName(name).trim();
   if (!rawName || !normalizedInput) return null;
 
-  const rawAliasMatch = findAliasMatch(rawName, false);
+  const rawAliasMatch = findAliasMatch(rawName, false, database);
   if (rawAliasMatch) return rawAliasMatch;
-  const normalizedAliasMatch = findAliasMatch(normalizedInput, false);
+  const normalizedAliasMatch = findAliasMatch(normalizedInput, false, database);
   if (normalizedAliasMatch) return normalizedAliasMatch;
 
   const seededCanonicalName = SEEDED_EXERCISE_ALIASES.get(normalizedInput);
   if (seededCanonicalName) {
-    const seededRow = findExerciseRow(normalizeExerciseName(seededCanonicalName));
+    const seededRow = findExerciseRow(normalizeExerciseName(seededCanonicalName), database);
     if (seededRow) return toExercise(seededRow);
   }
 
-  let row = findExerciseRow(normalizedInput);
+  let row = findExerciseRow(normalizedInput, database);
   if (row) return toExercise(row);
 
-  const fuzzyAliasMatch = findAliasMatch(rawName) || findAliasMatch(normalizedInput);
+  const fuzzyAliasMatch = findAliasMatch(rawName, true, database) || findAliasMatch(normalizedInput, true, database);
   if (fuzzyAliasMatch) return fuzzyAliasMatch;
 
-  row = findBestTokenMatch(normalizedInput);
+  row = findBestTokenMatch(normalizedInput, database);
   return row ? toExercise(row) : null;
 }
 
-function findExerciseRow(normalizedName) {
+function findExerciseRow(normalizedName, database) {
   const query = `%${normalizedName.replaceAll(" ", "%")}%`;
-  return getDb().prepare(`
+  return database.prepare(`
     SELECT e.*, m.*
     FROM exercises e
     JOIN exercise_metadata m ON m.exercise_id = e.id
@@ -114,8 +114,8 @@ function findExerciseRow(normalizedName) {
   `).get(query, normalizedName);
 }
 
-function findAliasMatch(name, includeFuzzy = true) {
-  const row = getDb().prepare(`
+function findAliasMatch(name, includeFuzzy = true, database = getDb()) {
+  const row = database.prepare(`
     SELECT e.*, m.*
     FROM exercise_aliases a
     LEFT JOIN exercises e ON e.id = a.exercise_id
@@ -127,7 +127,7 @@ function findAliasMatch(name, includeFuzzy = true) {
   if (row?.id) return toExercise(row);
   if (!includeFuzzy) return null;
 
-  const fuzzy = getDb().prepare(`
+  const fuzzy = database.prepare(`
     SELECT e.*, m.*
     FROM exercise_aliases a
     LEFT JOIN exercises e ON e.id = a.exercise_id
@@ -140,11 +140,11 @@ function findAliasMatch(name, includeFuzzy = true) {
   return fuzzy?.id ? toExercise(fuzzy) : null;
 }
 
-function findBestTokenMatch(name) {
+function findBestTokenMatch(name, database) {
   const tokens = name.split(/\s+/).filter((token) => token.length > 2);
   if (!tokens.length) return null;
 
-  const rows = getDb().prepare(`
+  const rows = database.prepare(`
     SELECT e.*, m.*
     FROM exercises e
     JOIN exercise_metadata m ON m.exercise_id = e.id

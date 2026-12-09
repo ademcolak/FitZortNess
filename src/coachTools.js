@@ -4,6 +4,7 @@ import { formatAnalysis, formatProgram } from "./formatters.js";
 import { validateTrainingDaysAnswer } from "./inputValidation.js";
 import { requiresSportSpecificPlanning } from "./knowledgeBase.js";
 import { normalizeMuscleGroupList } from "./exerciseSearch.js";
+import { lookupExerciseForm } from "./exerciseForm.js";
 import { generateProgram, parseAndAnalyzeProgram } from "./programEngine.js";
 
 const PROGRAM_FIELDS = [
@@ -60,6 +61,19 @@ export const COACH_TOOLS = [
   },
   {
     type: "function",
+    name: "explain_exercise_form",
+    description: "Kullanici bir hareketin nasil yapildigini, dogru formunu, teknigini ya da gorselini/animasyonunu sordugunda kullan. Arac hareketin veri setindeki bilgisini doner ve onayli bir animasyon varsa cevabinin ardindan otomatik gonderilmesini saglar. Program olusturma veya program analizi isteklerinde kullanma.",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        exercise_name: { type: "string", minLength: 2 }
+      },
+      required: ["exercise_name"]
+    }
+  },
+  {
+    type: "function",
     name: "discard_training_draft",
     description: "Kullanici yarim kalan program olusturma veya program analizi isini acikca iptal etmek, silmek ya da bos vermek istediginde kullan. Konu degistirmeyi iptal sayma; taslak konu degisince zaten beklemede kalir.",
     parameters: {
@@ -103,7 +117,7 @@ export function migrateLegacyConversationState(userId, database = getDb()) {
   database.prepare("DELETE FROM user_state WHERE user_id = ?").run(userId);
 }
 
-export function createCoachToolExecutor(userId, { userMessage = "", database = getDb() } = {}) {
+export function createCoachToolExecutor(userId, { userMessage = "", database = getDb(), onExerciseAnimation = null } = {}) {
   return async (name, args = {}) => {
     const validateArguments = toolArgumentValidators.get(name);
     if (!validateArguments) return { status: "error", error: `Bilinmeyen arac: ${name}` };
@@ -113,6 +127,7 @@ export function createCoachToolExecutor(userId, { userMessage = "", database = g
     if (name === "prepare_training_program") return prepareTrainingProgram(userId, args, database, userMessage);
     if (name === "analyze_training_program") return analyzeTrainingProgram(userId, args, database);
     if (name === "discard_training_draft") return discardTrainingDraft(userId, args, database);
+    if (name === "explain_exercise_form") return explainExerciseForm(userId, args, database, onExerciseAnimation);
   };
 }
 
@@ -130,6 +145,32 @@ function discardTrainingDraft(userId, args, database) {
     WHERE user_id = ? AND kind = ? AND status = 'draft'
   `).run(userId, args.kind);
   return { status: result.changes ? "discarded" : "not_found", kind: args.kind };
+}
+
+function explainExerciseForm(userId, args, database, onExerciseAnimation) {
+  const found = lookupExerciseForm(args.exercise_name, { database });
+  if (!found) {
+    return {
+      status: "not_found",
+      instruction: "Bu hareketi veri setinde bulamadim. Kullanicidan hareketin adini netlestirmesini iste ya da bildigin genel teknik ilkeleri anlat; kaynak, lisans veya animasyon uydurma."
+    };
+  }
+
+  const { exercise, animation } = found;
+  if (animation && onExerciseAnimation) onExerciseAnimation(animation);
+  logInteraction({ userId, eventType: "rule_engine", modelAction: "explain_exercise_form" }, database);
+
+  return {
+    status: "found",
+    exercise: {
+      name: exercise.name,
+      target: exercise.target || null,
+      equipment: exercise.equipment || null,
+      instructions: exercise.instructions_tr || exercise.instructions_en || null
+    },
+    animation_attached: Boolean(animation),
+    instruction: "Hareketi kendi cumlelerinle, dogal sohbet tonunda anlat; sabit sablon, baslik veya bilgi formu kurma. Talimat metnini oldugu gibi kopyalama, Turkce anlat. Varsa animasyon ve zorunlu lisans/atif metni cevabinin ardindan otomatik gonderilir; bunlari sen yazma."
+  };
 }
 
 function prepareTrainingProgram(userId, args, database, userMessage = "") {

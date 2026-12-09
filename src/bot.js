@@ -4,7 +4,7 @@ import { getConversationTurn, recordAssistantMessage, runInConversationTurn } fr
 import { conversationTracker } from "./conversationTracker.js";
 import { getDb, getOrCreateUser, getProfile, getRecentMessages, logCoachInteraction, logError, logInteraction, parseJson } from "./db.js";
 import { assertByteLengthWithinLimit, readResponseBufferWithLimit } from "./downloadLimits.js";
-import { sendExerciseFormGuide } from "./exerciseForm.js";
+import { formatExerciseFormSummary, lookupExerciseForm } from "./exerciseForm.js";
 import { formatAnalysis } from "./formatters.js";
 import { isDestructiveAdminActionConfirmed } from "./inputValidation.js";
 import { extractStandaloneDaysPerWeek, isExerciseFormRequest, routeMessage } from "./intentRouter.js";
@@ -159,15 +159,6 @@ export async function handleMessage(message) {
       return;
     }
 
-    if (tracked.feature === "exercise_form") {
-      const handled = await sendExerciseFormGuide({
-        chatId,
-        userMessage: text,
-        sendText: send,
-        sendAnimation: sendExerciseAnimation
-      });
-      if (handled) return;
-    }
     return chatWithCoach(chatId, user.id, text);
   });
 }
@@ -258,6 +249,7 @@ async function respondToImageAnalysis(chatId, userId, extracted, profileOverride
 
 async function chatWithCoach(chatId, userId, userMessage) {
   const fallbackText = "Su an sohbet modeline ulasamiyorum. Biraz sonra tekrar dener misin?";
+  const animations = [];
   const coachResult = await coachAgentReplyWithMetadata({
     userMessage,
     profile: getProfile(userId),
@@ -266,11 +258,33 @@ async function chatWithCoach(chatId, userId, userMessage) {
     activeDrafts: getActiveCoachDrafts(userId),
     fallbackText,
     tools: COACH_TOOLS,
-    executeTool: createCoachToolExecutor(userId, { userMessage })
+    executeTool: createCoachToolExecutor(userId, {
+      userMessage,
+      onExerciseAnimation: (animation) => {
+        if (!animations.some((queued) => queued.exerciseId === animation.exerciseId)) animations.push(animation);
+      }
+    })
   });
   if (coachResult.error) logError({ userId, scope: "coach_agent", error: coachResult.error });
   recordCoachInteraction(userId, "coach_conversation_reply", coachResult);
+  if (!coachResult.usedModel) {
+    if (await sendExerciseFormWithoutModel(chatId, userMessage)) return;
+    await send(chatId, coachResult.text);
+    return;
+  }
   await send(chatId, coachResult.text);
+  for (const animation of animations) await sendExerciseAnimation(chatId, animation);
+}
+
+// Model yokken ya da ulasilamadiginda hareket formu sorusu cevapsiz kalmasin:
+// onayli animasyonu olan hareketler icin veri setindeki talimat dogrudan gonderilir.
+async function sendExerciseFormWithoutModel(chatId, userMessage) {
+  if (!isExerciseFormRequest(userMessage)) return false;
+  const found = lookupExerciseForm(userMessage);
+  if (!found?.animation) return false;
+  await send(chatId, formatExerciseFormSummary(found.exercise));
+  await sendExerciseAnimation(chatId, found.animation);
+  return true;
 }
 
 function checkAndIncrementUsage(userId) {
@@ -547,7 +561,9 @@ async function sendExerciseAnimation(chatId, media) {
   } catch (error) {
     logError({ scope: "exercise_animation_send", error });
     await send(chatId, `GIF'i su an gonderemedim. Kaynak sayfasindan bakabilirsin:\n${media.sourceUrl}`);
+    return;
   }
+  await send(chatId, media.creditText);
 }
 
 async function telegram(method, body) {
