@@ -9,3 +9,7 @@ Depo incelendi, 194 test geçti, plan yazıldı. Yerelde commit edilmemiş harek
 `claude/kullanici-akislari` dalında: hareket formu işi commit edildi (modelsiz gerileme düzeltildi), CI eklendi,
 `/program` `/profil` `/gunluk` `/verimi_sil` `/help` komutları, `get_active_program` ve `log_workout` araçları,
 admin komutları ayrı modüle taşındı, polling'e artan bekleme geldi. 228 test geçti. Push ve birleştirme yapılmadı.
+
+## [2026-12-09] duzelt | Testler gercek veritabanindan ayrildi
+`bootstrap.test.js` ve `programEngine.test.js` `DB_PATH` vermedigi icin `./data/fitzortness.db` dosyasini acip migrasyon kosuyordu.
+`npm test` artik `test-support/isolateDb.js` ile gecici veritabani kullaniyor. 228/228, gercek dosyanin degisim zamani sabit kaldi.
