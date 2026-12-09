@@ -60,7 +60,7 @@ Bot esas olarak serbest metinle kullanılır; komutlar kayıtlı veriyi görmek 
 | `/help` | Komut listesi (adminlerde admin komutlarıyla birlikte). |
 | `/program` | Kayıtlı aktif antrenman programını gösterir; yoksa nasıl oluşturulacağını söyler. |
 | `/profil` | Kayıtlı hedef, seviye, haftalık gün, ekipman ve kısıt bilgilerini gösterir. |
-| `/gunluk` | Son beş antrenman gününün kayıtlarını ve son 7 günün toplamını gösterir. |
+| `/gunluk` | Son beş antrenman gününün kayıtlarını, son 7 gün ile önceki 7 günün toplamını, aktif programın haftalık gün hedefine uyumu ve yük önerisini gösterir. Öneri deterministiktir: hareketin son iki antrenman günündeki en ağır setini karşılaştırır; set ve tekrar korunduysa küçük bir artış (20 kg altında 1 kg, üstünde 2,5 kg), değilse aynı yükte kalmayı önerir. |
 | `/verimi_sil` | Kullanıcının kendi verisini siler. İki adımlıdır: önce ne silineceğini açıklar, `/verimi_sil onayla` ile siler. Telegram kullanıcı ID'si ve o günün mesaj sayacı (günlük limit için) kalır. |
 
 Admin komutları (`/admin_users`, `/admin_usage`, `/admin_logs`, `/admin_errors`, `/admin_evaluate`, `/admin_insights`, `/admin_feedback`, `/admin_reset_limit`, `/admin_clear_user`, `/admin_delete_user`, `/admin_clear_all`) yalnızca admin ID'lerine ve özel sohbette açıktır; silme komutları `CONFIRM` ister.
@@ -92,7 +92,7 @@ src/
   userCommands.js      Kullanıcı komutları (/program, /profil, /gunluk, /verimi_sil, /help)
   adminCommands.js     Admin komutları ve sorguları
   userData.js          Kullanıcı verisi silme (admin ve kullanıcı komutları ortak kullanır)
-  workoutLog.js        Antrenman günlüğü: kayıt, son kayıtlar, haftalık toplam
+  workoutLog.js        Antrenman günlüğü: kayıt, son kayıtlar, haftalık özet, yük önerisi
   pollingBackoff.js    Polling hatalarında üst sınırlı artan bekleme
   coachTools.js        LLM ajanının çağırabildiği araçlar (program üret/analiz et/oku, hareket formu, günlük, taslağı iptal et)
   openaiClient.js       Sohbet/agent isteklerini kurar, bilgi tabanı bağlamını ekler

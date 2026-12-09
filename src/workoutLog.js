@@ -2,6 +2,7 @@ import { getDb } from "./db.js";
 
 const MAX_DAYS_AGO = 30;
 const SUMMARY_WORKOUT_DAYS = 5;
+const SUGGESTION_WINDOW_DAYS = 28;
 
 export function todayIso(now = new Date()) {
   return now.toISOString().slice(0, 10);
@@ -51,6 +52,7 @@ export function getRecentWorkoutLogs(userId, { workoutDays = SUMMARY_WORKOUT_DAY
   `).all(userId, userId, workoutDays);
 }
 
+// today ile biten 7 gunluk pencere; onceki hafta icin today'i 7 gun geri ver.
 export function getWeeklyWorkoutTotals(userId, { database = getDb(), today = todayIso() } = {}) {
   const row = database.prepare(`
     SELECT COUNT(DISTINCT performed_on) AS days, COALESCE(SUM(sets), 0) AS sets
@@ -60,12 +62,55 @@ export function getWeeklyWorkoutTotals(userId, { database = getDb(), today = tod
   return { days: row.days, sets: row.sets };
 }
 
+export function getPreviousWeekWorkoutTotals(userId, { database = getDb(), today = todayIso() } = {}) {
+  return getWeeklyWorkoutTotals(userId, { database, today: shiftDate(today, -7) });
+}
+
+// Son 7 gunde yapilan agirlikli hareketlerde, hareketin son iki antrenman gununun en agir setini karsilastirir.
+// Vucut agirligi hareketleri ve tek kaydi olan hareketler icin oneri uretmez.
+export function getLoadSuggestions(userId, { database = getDb(), today = todayIso() } = {}) {
+  const rows = database.prepare(`
+    SELECT performed_on, exercise_name, sets, reps, weight_kg
+    FROM workout_logs
+    WHERE user_id = ? AND weight_kg > 0 AND performed_on > ? AND performed_on <= ?
+    ORDER BY performed_on DESC, weight_kg DESC, reps DESC, sets DESC
+  `).all(userId, shiftDate(today, -SUGGESTION_WINDOW_DAYS), today);
+
+  const sessionsByExercise = new Map();
+  for (const row of rows) {
+    const key = row.exercise_name.toLowerCase();
+    const sessions = sessionsByExercise.get(key) || [];
+    // Siralama geregi bir gunun ilk satiri o gunun en agir setidir.
+    if (sessions.at(-1)?.performed_on !== row.performed_on) sessions.push(row);
+    sessionsByExercise.set(key, sessions);
+  }
+
+  const weekStart = shiftDate(today, -7);
+  const suggestions = [];
+  for (const [latest, previous] of sessionsByExercise.values()) {
+    if (previous && latest.performed_on > weekStart) suggestions.push(`${latest.exercise_name}: ${suggestLoad(latest, previous)}`);
+  }
+  return suggestions;
+}
+
+function suggestLoad(latest, previous) {
+  const weight = latest.weight_kg;
+  if (weight > previous.weight_kg) return `yuk ${previous.weight_kg} kg'dan ${weight} kg'a cikti; tekrarlar oturana kadar ${weight} kg'da kal.`;
+  if (weight < previous.weight_kg) return `${weight} kg ile devam et; tekrarlar oturunca yeniden artir.`;
+  if (latest.reps < previous.reps || latest.sets < previous.sets) {
+    return `${weight} kg'da kal; once ${previous.sets} set x ${previous.reps} tekrari yeniden tamamla.`;
+  }
+  // shortcut: sabit adim (20 kg altinda 1 kg, ustunde 2.5 kg); programdaki tekrar hedefi baglaninca ona gore hesapla.
+  const next = weight + (weight < 20 ? 1 : 2.5);
+  return `${weight} kg'da ${latest.sets} set x ${latest.reps} tekrar iki antrenmandir tamam; siradakinde ${next} kg dene.`;
+}
+
 export function formatWorkoutEntry(entry) {
   const weight = entry.weight_kg === null || entry.weight_kg === undefined ? "" : `, ${Number(entry.weight_kg)} kg`;
   return `${entry.exercise_name}: ${entry.sets} set x ${entry.reps} tekrar${weight}`;
 }
 
-export function formatWorkoutLogSummary(rows, weekly) {
+export function formatWorkoutLogSummary(rows, weekly, { previousWeek = null, targetDays = null, suggestions = null } = {}) {
   const lines = [`Antrenman gunlugun (son ${SUMMARY_WORKOUT_DAYS} antrenman gunu):`];
   let currentDay = null;
   for (const row of rows) {
@@ -76,6 +121,13 @@ export function formatWorkoutLogSummary(rows, weekly) {
     lines.push(`- ${formatWorkoutEntry(row)}`);
   }
   lines.push("", `Son 7 gun: ${weekly.days} antrenman gunu, ${weekly.sets} set.`);
+  if (previousWeek) lines.push(`Onceki 7 gun: ${previousWeek.days} antrenman gunu, ${previousWeek.sets} set.`);
+  if (targetDays) lines.push(`Program hedefi haftada ${targetDays} gun: son 7 gunde ${weekly.days}/${targetDays}.`);
+  if (suggestions?.length) {
+    lines.push("", "Yuk onerisi (son iki kaydina gore):", ...suggestions.map((item) => `- ${item}`), "Agri ya da form bozulmasi varsa yuku artirma.");
+  } else if (suggestions) {
+    lines.push("", "Yuk onerisi icin ayni agirlikli hareketin iki ayri gunde kaydi gerekiyor.");
+  }
   return lines.join("\n");
 }
 

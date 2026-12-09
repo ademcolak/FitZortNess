@@ -1,12 +1,12 @@
 import { getActiveProgram, getDb, getProfile } from "./db.js";
 import { formatProgram } from "./formatters.js";
 import { deleteUserData } from "./userData.js";
-import { formatWorkoutLogSummary, getRecentWorkoutLogs, getWeeklyWorkoutTotals, todayIso } from "./workoutLog.js";
+import { formatWorkoutLogSummary, getLoadSuggestions, getPreviousWeekWorkoutTotals, getRecentWorkoutLogs, getWeeklyWorkoutTotals, todayIso } from "./workoutLog.js";
 
 export const USER_COMMANDS = [
   { command: "program", description: "Aktif antrenman programini goster" },
   { command: "profil", description: "Kayitli profil bilgilerini goster" },
-  { command: "gunluk", description: "Son antrenman kayitlarini goster" },
+  { command: "gunluk", description: "Antrenman kayitlari, haftalik ozet ve yuk onerisi" },
   { command: "verimi_sil", description: "Kayitli verilerimi sil" },
   { command: "help", description: "Komutlari goster" }
 ];
@@ -90,7 +90,11 @@ function workoutLogText(userId, database, today) {
   if (!rows.length) {
     return "Henuz antrenman kaydin yok. Kaydetmek icin yaptigini normal bir cumleyle yazman yeterli, ornegin \"bugun bench press 3x8 60 kg yaptim\".";
   }
-  return formatWorkoutLogSummary(rows, getWeeklyWorkoutTotals(userId, { database, today }));
+  return formatWorkoutLogSummary(rows, getWeeklyWorkoutTotals(userId, { database, today }), {
+    previousWeek: getPreviousWeekWorkoutTotals(userId, { database, today }),
+    targetDays: getActiveProgram(userId, database)?.program?.days_per_week ?? getProfile(userId, database)?.days_per_week ?? null,
+    suggestions: getLoadSuggestions(userId, { database, today })
+  });
 }
 
 function deleteOwnData(userId, args, database) {

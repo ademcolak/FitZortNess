@@ -8,7 +8,7 @@ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "fitzortness-workout-log-"
 process.env.DB_PATH = path.join(tempDir, "test.db");
 
 const { getDb, getOrCreateUser } = await import("../src/db.js");
-const { logWorkout, getRecentWorkoutLogs, getWeeklyWorkoutTotals, formatWorkoutLogSummary } = await import("../src/workoutLog.js");
+const { logWorkout, getRecentWorkoutLogs, getWeeklyWorkoutTotals, getLoadSuggestions, formatWorkoutLogSummary } = await import("../src/workoutLog.js");
 const { runUserCommand } = await import("../src/userCommands.js");
 const { createCoachToolExecutor } = await import("../src/coachTools.js");
 const { deleteUserData } = await import("../src/userData.js");
@@ -94,8 +94,64 @@ test("/gunluk summarises the latest workout days newest first with weekly totals
     "2026-02-18",
     "- Deadlift: 3 set x 5 tekrar, 100 kg",
     "",
-    "Son 7 gun: 2 antrenman gunu, 10 set."
+    "Son 7 gun: 2 antrenman gunu, 10 set.",
+    "Onceki 7 gun: 0 antrenman gunu, 0 set.",
+    "",
+    "Yuk onerisi icin ayni agirlikli hareketin iki ayri gunde kaydi gerekiyor."
   ].join("\n"));
+});
+
+test("/gunluk compares the last two weeks and the active program's weekly target", () => {
+  const user = newUser();
+  getDb().prepare("INSERT INTO workout_programs (user_id, program_json, active) VALUES (?, ?, 1)").run(user.id, JSON.stringify({ days_per_week: 3, days: [] }));
+  logWorkout(user.id, { entries: [{ exercise_name: "Squat", sets: 4, reps: 6, weight_kg: 80 }], daysAgo: 7 }, { today: TODAY });
+  logWorkout(user.id, { entries: [{ exercise_name: "Squat", sets: 3, reps: 6, weight_kg: 80 }], daysAgo: 6 }, { today: TODAY });
+  logWorkout(user.id, { entries: [{ exercise_name: "Row", sets: 2, reps: 10, weight_kg: 40 }] }, { today: TODAY });
+
+  const reply = runUserCommand({ name: "/gunluk", userId: user.id, today: TODAY });
+
+  assert.match(reply, /Son 7 gun: 2 antrenman gunu, 5 set\.\nOnceki 7 gun: 1 antrenman gunu, 4 set\.\nProgram hedefi haftada 3 gun: son 7 gunde 2\/3\./);
+});
+
+test("load suggestions compare the heaviest set of an exercise's last two workout days", () => {
+  const user = newUser();
+  const log = (daysAgo, ...entries) => logWorkout(user.id, { entries: entries.map(([exercise_name, sets, reps, weight_kg]) => ({ exercise_name, sets, reps, weight_kg })), daysAgo }, { today: TODAY });
+  // Tekrarlar korundu: artir. Hafif isinma seti ve harf farki sonucu degistirmez.
+  log(5, ["Bench Press", 3, 8, 60]);
+  log(1, ["bench press", 1, 10, 40], ["Bench Press", 3, 8, 60]);
+  // Tekrar dustu: ayni yukte kal.
+  log(4, ["Squat", 3, 5, 100]);
+  log(0, ["Squat", 3, 4, 100]);
+  // Yuk zaten artti: bekle.
+  log(6, ["Barbell Row", 3, 8, 50]);
+  log(2, ["Barbell Row", 3, 6, 52.5]);
+  // Yuk dustu.
+  log(6, ["Overhead Press", 3, 6, 40]);
+  log(2, ["Overhead Press", 3, 8, 35]);
+  // Hafif yukte adim 1 kg.
+  log(5, ["Lateral Raise", 3, 12, 8]);
+  log(1, ["Lateral Raise", 3, 13, 8]);
+  // Oneri yok: tek kayit, vucut agirligi, son kaydi 7 gunden eski, onceki kaydi 28 gunden eski.
+  log(0, ["Leg Press", 3, 10, 120]);
+  log(3, ["Pull-up", 3, 8, null]);
+  log(0, ["Pull-up", 3, 9, null]);
+  log(12, ["Deadlift", 1, 5, 140]);
+  log(8, ["Deadlift", 1, 5, 140]);
+  log(29, ["Hip Thrust", 3, 8, 90]);
+  log(0, ["Hip Thrust", 3, 8, 90]);
+
+  assert.deepEqual(getLoadSuggestions(user.id, { today: TODAY }).sort(), [
+    "Barbell Row: yuk 50 kg'dan 52.5 kg'a cikti; tekrarlar oturana kadar 52.5 kg'da kal.",
+    "Bench Press: 60 kg'da 3 set x 8 tekrar iki antrenmandir tamam; siradakinde 62.5 kg dene.",
+    "Lateral Raise: 8 kg'da 3 set x 13 tekrar iki antrenmandir tamam; siradakinde 9 kg dene.",
+    "Overhead Press: 35 kg ile devam et; tekrarlar oturunca yeniden artir.",
+    "Squat: 100 kg'da kal; once 3 set x 5 tekrari yeniden tamamla."
+  ]);
+
+  const reply = runUserCommand({ name: "/gunluk", userId: user.id, today: TODAY });
+  assert.match(reply, /Yuk onerisi \(son iki kaydina gore\):\n- /);
+  assert.match(reply, /- Bench Press: 60 kg'da 3 set x 8 tekrar iki antrenmandir tamam; siradakinde 62\.5 kg dene\./);
+  assert.match(reply, /Agri ya da form bozulmasi varsa yuku artirma\.$/);
 });
 
 test("only the five most recent workout days are listed and other users stay invisible", () => {
