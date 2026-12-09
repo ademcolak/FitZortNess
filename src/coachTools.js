@@ -6,6 +6,7 @@ import { requiresSportSpecificPlanning } from "./knowledgeBase.js";
 import { normalizeMuscleGroupList } from "./exerciseSearch.js";
 import { lookupExerciseForm } from "./exerciseForm.js";
 import { generateProgram, parseAndAnalyzeProgram } from "./programEngine.js";
+import { formatWorkoutEntry, logWorkout } from "./workoutLog.js";
 
 const PROGRAM_FIELDS = [
   "goal",
@@ -84,6 +85,35 @@ export const COACH_TOOLS = [
   },
   {
     type: "function",
+    name: "log_workout",
+    description: "Kullanici yaptigi bir antrenmani ya da hareketi (hareket adi, set, tekrar, varsa agirlik) bildirdiginde ve kaydedilmesini istediginde veya gunlugune islenecek bicimde anlattiginda kullan. Yalnizca kullanicinin acikca verdigi degerleri yaz; set, tekrar veya agirlik tahmin etme, eksikse once sor. Antrenman bugun yapildiysa days_ago gonderme; dun icin 1, daha once icin gun farkini gonder. Planlanan ya da gelecekteki antrenmanlar icin kullanma.",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        days_ago: { type: ["integer", "null"], minimum: 0, maximum: 30 },
+        entries: {
+          type: "array",
+          minItems: 1,
+          maxItems: 20,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              exercise_name: { type: "string", minLength: 2 },
+              sets: { type: "integer", minimum: 1, maximum: 20 },
+              reps: { type: "integer", minimum: 1, maximum: 200 },
+              weight_kg: { type: ["number", "null"], minimum: 0, maximum: 1000 }
+            },
+            required: ["exercise_name", "sets", "reps"]
+          }
+        }
+      },
+      required: ["entries"]
+    }
+  },
+  {
+    type: "function",
     name: "discard_training_draft",
     description: "Kullanici yarim kalan program olusturma veya program analizi isini acikca iptal etmek, silmek ya da bos vermek istediginde kullan. Konu degistirmeyi iptal sayma; taslak konu degisince zaten beklemede kalir.",
     parameters: {
@@ -137,6 +167,7 @@ export function createCoachToolExecutor(userId, { userMessage = "", database = g
     if (name === "prepare_training_program") return prepareTrainingProgram(userId, args, database, userMessage);
     if (name === "analyze_training_program") return analyzeTrainingProgram(userId, args, database);
     if (name === "discard_training_draft") return discardTrainingDraft(userId, args, database);
+    if (name === "log_workout") return logWorkoutEntries(userId, args, database);
     if (name === "get_active_program") return readActiveProgram(userId, database);
     if (name === "explain_exercise_form") return explainExerciseForm(userId, args, database, onExerciseAnimation);
   };
@@ -156,6 +187,18 @@ function discardTrainingDraft(userId, args, database) {
     WHERE user_id = ? AND kind = ? AND status = 'draft'
   `).run(userId, args.kind);
   return { status: result.changes ? "discarded" : "not_found", kind: args.kind };
+}
+
+function logWorkoutEntries(userId, args, database) {
+  const result = logWorkout(userId, { entries: args.entries, daysAgo: args.days_ago ?? 0 }, { database });
+  if (!result.ok) return { status: "invalid", message: result.error, instruction: "Hicbir sey kaydedilmedi. Eksik ya da hatali bilgiyi kullaniciya dogal bir soruyla sor." };
+  logInteraction({ userId, eventType: "rule_engine", modelAction: "log_workout" }, database);
+  return {
+    status: "logged",
+    date: result.date,
+    logged: result.entries.map(formatWorkoutEntry),
+    instruction: "Kaydi tek kisa cumleyle onayla; kaydedilen degerleri degistirme. Kullanici /gunluk ile son kayitlarini gorebilir."
+  };
 }
 
 function readActiveProgram(userId, database) {

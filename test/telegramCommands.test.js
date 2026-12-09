@@ -5,6 +5,7 @@ import { getTelegramCommandSetupOperations } from "../src/telegramCommands.js";
 const USER_MENU = [
   { command: "program", description: "Aktif antrenman programini goster" },
   { command: "profil", description: "Kayitli profil bilgilerini goster" },
+  { command: "gunluk", description: "Son antrenman kayitlarini goster" },
   { command: "verimi_sil", description: "Kayitli verilerimi sil" },
   { command: "help", description: "Komutlari goster" }
 ];

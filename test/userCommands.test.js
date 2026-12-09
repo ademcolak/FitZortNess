@@ -135,16 +135,17 @@ test("/verimi_sil onayla removes the user's own data and nobody else's", () => {
     db.prepare("INSERT INTO feedback (user_id, context, rating, comment) VALUES (?, 'program', 'good', 'iyi')").run(target.id);
     db.prepare("INSERT INTO interaction_logs (user_id, event_type) VALUES (?, 'text_message')").run(target.id);
     db.prepare("INSERT INTO usage_daily (day, user_id, count) VALUES ('2026-01-01', ?, 7)").run(target.id);
+    db.prepare("INSERT INTO workout_logs (user_id, performed_on, exercise_name, sets, reps) VALUES (?, '2026-01-01', 'Squat', 3, 5)").run(target.id);
     db.prepare("INSERT INTO conversation_sessions (user_id, started_at, last_activity_at) VALUES (?, '2026-01-01', '2026-01-01')").run(target.id);
   }
 
   const reply = runUserCommand({ name: "/verimi_sil", args: ["Onayla"], userId: user.id });
 
   assert.match(reply, /Verilerin silindi/);
-  for (const table of ["user_profiles", "workout_programs", "messages", "agent_drafts", "feedback", "interaction_logs", "conversation_sessions", "user_memory"]) {
+  for (const table of ["user_profiles", "workout_programs", "messages", "agent_drafts", "feedback", "interaction_logs", "conversation_sessions", "workout_logs", "user_memory"]) {
     assert.equal(countRows(table, user.id), 0, table);
   }
-  for (const table of ["user_profiles", "workout_programs", "messages", "agent_drafts", "feedback", "interaction_logs", "conversation_sessions", "user_memory"]) {
+  for (const table of ["user_profiles", "workout_programs", "messages", "agent_drafts", "feedback", "interaction_logs", "conversation_sessions", "workout_logs", "user_memory"]) {
     assert.equal(countRows(table, bystander.id), 1, table);
   }
   // Kullanici kaydi ve gunluk sayac kalir: silme, mesaj limitini sifirlamanin yolu degildir.

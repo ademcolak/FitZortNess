@@ -122,7 +122,7 @@ export async function handleAdminCommand({ chatId, telegramUserId, text, send, s
     const db = getDb();
     db.exec("BEGIN IMMEDIATE");
     try {
-      db.exec("DELETE FROM feedback_insights; DELETE FROM feedback; DELETE FROM interaction_logs; DELETE FROM error_logs; DELETE FROM usage_daily; DELETE FROM messages; DELETE FROM workout_programs; DELETE FROM user_state; DELETE FROM user_memory; DELETE FROM user_profiles; DELETE FROM users;");
+      db.exec("DELETE FROM feedback_insights; DELETE FROM feedback; DELETE FROM interaction_logs; DELETE FROM error_logs; DELETE FROM usage_daily; DELETE FROM messages; DELETE FROM workout_programs; DELETE FROM workout_logs; DELETE FROM user_state; DELETE FROM user_memory; DELETE FROM user_profiles; DELETE FROM users;");
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");

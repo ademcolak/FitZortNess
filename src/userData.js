@@ -10,6 +10,7 @@ const USER_OWNED_TABLES = [
   "messages",
   "conversation_sessions",
   "workout_programs",
+  "workout_logs",
   "agent_drafts",
   "user_state",
   "user_memory",

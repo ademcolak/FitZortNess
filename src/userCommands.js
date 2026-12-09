@@ -1,10 +1,12 @@
 import { getActiveProgram, getDb, getProfile } from "./db.js";
 import { formatProgram } from "./formatters.js";
 import { deleteUserData } from "./userData.js";
+import { formatWorkoutLogSummary, getRecentWorkoutLogs, getWeeklyWorkoutTotals, todayIso } from "./workoutLog.js";
 
 export const USER_COMMANDS = [
   { command: "program", description: "Aktif antrenman programini goster" },
   { command: "profil", description: "Kayitli profil bilgilerini goster" },
+  { command: "gunluk", description: "Son antrenman kayitlarini goster" },
   { command: "verimi_sil", description: "Kayitli verilerimi sil" },
   { command: "help", description: "Komutlari goster" }
 ];
@@ -34,10 +36,11 @@ export function userHelpText() {
 }
 
 // userId null ise kullanici henuz kayitli degildir; komutlar kayit olusturmadan cevap verir.
-export function runUserCommand({ name, args = [], userId = null, database = getDb() }) {
+export function runUserCommand({ name, args = [], userId = null, database = getDb(), today = todayIso() }) {
   if (name === "/help") return userHelpText();
   if (name === "/program") return programText(userId, database);
   if (name === "/profil") return profileText(userId, database);
+  if (name === "/gunluk") return workoutLogText(userId, database, today);
   if (name === "/verimi_sil") return deleteOwnData(userId, args, database);
   return null;
 }
@@ -82,10 +85,18 @@ function profileText(userId, database) {
   return lines.join("\n");
 }
 
+function workoutLogText(userId, database, today) {
+  const rows = userId === null ? [] : getRecentWorkoutLogs(userId, { database });
+  if (!rows.length) {
+    return "Henuz antrenman kaydin yok. Kaydetmek icin yaptigini normal bir cumleyle yazman yeterli, ornegin \"bugun bench press 3x8 60 kg yaptim\".";
+  }
+  return formatWorkoutLogSummary(rows, getWeeklyWorkoutTotals(userId, { database, today }));
+}
+
 function deleteOwnData(userId, args, database) {
   if (String(args[0] || "").toLowerCase() !== SELF_DELETE_CONFIRMATION) {
     return [
-      "Bu islem profilini, programlarini, yarim kalan taslaklarini, konusma gecmisini ve geri bildirimlerini kalici olarak siler; geri alinamaz.",
+      "Bu islem profilini, programlarini, antrenman gunlugunu, yarim kalan taslaklarini, konusma gecmisini ve geri bildirimlerini kalici olarak siler; geri alinamaz.",
       "Yalnizca Telegram kullanici ID'n ve bugunku mesaj sayacin (gunluk limit icin) kalir.",
       `Onayliyorsan /verimi_sil ${SELF_DELETE_CONFIRMATION} yaz.`
     ].join("\n");

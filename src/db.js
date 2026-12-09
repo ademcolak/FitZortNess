@@ -142,6 +142,17 @@ export function migrate(database = getDb()) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS workout_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      performed_on TEXT NOT NULL,
+      exercise_name TEXT NOT NULL,
+      sets INTEGER NOT NULL,
+      reps INTEGER NOT NULL,
+      weight_kg REAL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -215,6 +226,8 @@ export function migrate(database = getDb()) {
       ON messages(session_id, id);
     CREATE INDEX IF NOT EXISTS idx_agent_drafts_user_status
       ON agent_drafts(user_id, status, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_workout_logs_user_day
+      ON workout_logs(user_id, performed_on);
     CREATE INDEX IF NOT EXISTS idx_interaction_logs_session
       ON interaction_logs(session_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_session_evaluations_satisfaction
