@@ -40,6 +40,7 @@ function runCommands(messages, { chatType = "private", seed = false, adminUserId
       users: count("users"),
       profiles: count("user_profiles"),
       programs: count("workout_programs"),
+      workoutLogs: count("workout_logs"),
       messages: count("messages"),
       interactions: count("interaction_logs"),
       usage: getDb().prepare("SELECT COALESCE(SUM(count), 0) AS count FROM usage_daily").get().count
@@ -112,6 +113,29 @@ test("/verimi_sil deletes only after the second, explicit step", () => {
   assert.equal(confirmed.profiles, 0);
   assert.equal(confirmed.programs, 0);
   assert.equal(confirmed.users, 1);
+});
+
+test("/kaydet logs a workout without a model and /gunluk shows it", () => {
+  const result = runCommands(["/kaydet", "/kaydet bench press 3x8 60", "/kaydet squat 0x5", "/gunluk"]);
+
+  assert.match(result.sent[0], /Kullanim: \/kaydet/);
+  assert.match(result.sent[1], /^Kaydedildi \(\d{4}-\d{2}-\d{2}\):\n- bench press: 3 set x 8 tekrar, 60 kg/);
+  assert.match(result.sent[2], /^Kaydedilmedi\./);
+  assert.match(result.sent[3], /- bench press: 3 set x 8 tekrar, 60 kg/);
+  assert.equal(result.workoutLogs, 1);
+  assert.equal(result.users, 1);
+  assert.equal(result.usage, 0);
+  assert.equal(result.messages, 0);
+  assert.deepEqual(result.otherRequests, []);
+});
+
+test("/kaydet without arguments does not create a user and is refused in a group chat", () => {
+  assert.equal(runCommands(["/kaydet"]).users, 0);
+
+  const group = runCommands(["/kaydet bench press 3x8 60"], { chatType: "group" });
+  assert.match(group.sent[0], /yalnizca ozel sohbette/);
+  assert.equal(group.workoutLogs, 0);
+  assert.equal(group.users, 0);
 });
 
 test("personal-data commands are refused in a group chat", () => {

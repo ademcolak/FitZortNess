@@ -13,7 +13,7 @@ Projenin çıkış noktası bu [LinkedIn gönderisi](https://www.linkedin.com/po
 - **Kaynaklı bilgi tabanı**: spor/antrenman iddiaları `knowledge/` altındaki şema doğrulanmış kaynaklardan gelir; marka tanımı, resmi kural ve güncelliği gereken iddialar birbirinden ayrılır.
 - **Egzersiz görselleri**: onaylı GIF'ler yalnızca `media/exercise-media.json` manifestindeki lisanslı, hash doğrulanmış kaynaklardan sunulur (bkz. [media/README.md](./media/README.md)).
 - **Kullanıcı komutları**: aktif programı ve profili görme, antrenman günlüğü özeti, kullanıcının kendi verisini silmesi (bkz. [Komutlar](#komutlar)).
-- **Antrenman günlüğü**: kullanıcının sohbette bildirdiği hareket, set, tekrar ve ağırlık `log_workout` aracıyla kaydedilir; `/gunluk` son kayıtları özetler.
+- **Antrenman günlüğü**: kullanıcının sohbette bildirdiği hareket, set, tekrar ve ağırlık `log_workout` aracıyla kaydedilir; model yokken de `/kaydet` komutuyla aynı doğrulama kurallarıyla kayıt eklenir. `/gunluk` son kayıtları, haftalık özeti ve yük önerisini gösterir.
 - **Admin araçları**: kullanıcı/kullanım/log/hata görüntüleme, oturum değerlendirme, geri bildirim özetleri ve veri silme komutları.
 
 ## Gereksinimler
@@ -52,7 +52,7 @@ npm test              # birim ve entegrasyon testleri
 
 ## Komutlar
 
-Bot esas olarak serbest metinle kullanılır; komutlar kayıtlı veriyi görmek ve silmek içindir. Komutlar günlük mesaj limitine sayılmaz. Kişisel veri içeren komutlar yalnızca özel sohbette çalışır.
+Bot esas olarak serbest metinle kullanılır; komutlar kayıtlı veriyi görmek, silmek ve modelsiz günlük kaydı eklemek içindir. Komutlar günlük mesaj limitine sayılmaz. Kişisel veri içeren komutlar yalnızca özel sohbette çalışır.
 
 | Komut | Açıklama |
 | --- | --- |
@@ -60,6 +60,7 @@ Bot esas olarak serbest metinle kullanılır; komutlar kayıtlı veriyi görmek 
 | `/help` | Komut listesi (adminlerde admin komutlarıyla birlikte). |
 | `/program` | Kayıtlı aktif antrenman programını gösterir; yoksa nasıl oluşturulacağını söyler. |
 | `/profil` | Kayıtlı hedef, seviye, haftalık gün, ekipman ve kısıt bilgilerini gösterir. |
+| `/kaydet` | Model olmadan günlüğe kayıt ekler: `/kaydet bench press 3x8 60`. Ağırlık isteğe bağlıdır (ondalık için `62,5` ya da `62.5`); sona `dun` ya da `3 gun once` yazılabilir; birden fazla hareket `;` ile ayrılır. Sınırlar `log_workout` ile aynıdır (1-20 set, 1-200 tekrar, 0-1000 kg, en çok 30 gün önce, tek seferde 20 hareket). Kayıtlı olmayan kullanıcı için kullanıcı kaydı oluşturur. |
 | `/gunluk` | Son beş antrenman gününün kayıtlarını, son 7 gün ile önceki 7 günün toplamını, aktif programın haftalık gün hedefine uyumu ve yük önerisini gösterir. Öneri deterministiktir: hareketin son iki antrenman günündeki en ağır setini karşılaştırır; set ve tekrar korunduysa küçük bir artış (20 kg altında 1 kg, üstünde 2,5 kg), değilse aynı yükte kalmayı önerir. |
 | `/verimi_sil` | Kullanıcının kendi verisini siler. İki adımlıdır: önce ne silineceğini açıklar, `/verimi_sil onayla` ile siler. Telegram kullanıcı ID'si ve o günün mesaj sayacı (günlük limit için) kalır. |
 
@@ -89,7 +90,7 @@ En önemlileri; tam liste için [.env.example](./.env.example):
 ```
 src/
   bot.js              Telegram mesaj döngüsü, komut yönlendirme, oturum akışı
-  userCommands.js      Kullanıcı komutları (/program, /profil, /gunluk, /verimi_sil, /help)
+  userCommands.js      Kullanıcı komutları (/program, /profil, /kaydet, /gunluk, /verimi_sil, /help)
   adminCommands.js     Admin komutları ve sorguları
   userData.js          Kullanıcı verisi silme (admin ve kullanıcı komutları ortak kullanır)
   workoutLog.js        Antrenman günlüğü: kayıt, son kayıtlar, haftalık özet, yük önerisi

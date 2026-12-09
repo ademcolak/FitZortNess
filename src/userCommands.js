@@ -1,11 +1,12 @@
 import { getActiveProgram, getDb, getProfile } from "./db.js";
 import { formatProgram } from "./formatters.js";
 import { deleteUserData } from "./userData.js";
-import { formatWorkoutLogSummary, getLoadSuggestions, getPreviousWeekWorkoutTotals, getRecentWorkoutLogs, getWeeklyWorkoutTotals, todayIso } from "./workoutLog.js";
+import { formatWorkoutEntry, formatWorkoutLogSummary, getLoadSuggestions, getPreviousWeekWorkoutTotals, getRecentWorkoutLogs, getWeeklyWorkoutTotals, logWorkout, parseWorkoutText, todayIso } from "./workoutLog.js";
 
 export const USER_COMMANDS = [
   { command: "program", description: "Aktif antrenman programini goster" },
   { command: "profil", description: "Kayitli profil bilgilerini goster" },
+  { command: "kaydet", description: "Antrenman kaydi ekle: /kaydet bench press 3x8 60" },
   { command: "gunluk", description: "Antrenman kayitlari, haftalik ozet ve yuk onerisi" },
   { command: "verimi_sil", description: "Kayitli verilerimi sil" },
   { command: "help", description: "Komutlari goster" }
@@ -14,6 +15,12 @@ export const USER_COMMANDS = [
 const SELF_DELETE_CONFIRMATION = "onayla";
 const GOAL_LABELS = { muscle_gain: "kas kazanimi", fat_loss: "yag yakimi", strength: "kuvvet", general_fitness: "genel fitness" };
 const LEVEL_LABELS = { beginner: "baslangic", intermediate: "orta", advanced: "ileri" };
+const LOG_USAGE = [
+  "Kullanim: /kaydet hareket setxtekrar [kg] [dun | N gun once]",
+  "Ornek: /kaydet bench press 3x8 60",
+  "Vucut agirligi icin kg yazma: /kaydet barfiks 3x10 dun",
+  "Birden fazla hareket icin araya ; koy: /kaydet squat 5x5 80; plank 3x30"
+].join("\n");
 const CREATE_PROGRAM_HINT = "Olusturmak icin normal bir cumleyle yazman yeterli, ornegin \"kas kazanimi icin 4 gunluk program hazirla\".";
 
 // "/program@BotAdi arg" -> { name: "/program", args: ["arg"] }
@@ -40,6 +47,7 @@ export function runUserCommand({ name, args = [], userId = null, database = getD
   if (name === "/help") return userHelpText();
   if (name === "/program") return programText(userId, database);
   if (name === "/profil") return profileText(userId, database);
+  if (name === "/kaydet") return saveWorkoutText(userId, args, database, today);
   if (name === "/gunluk") return workoutLogText(userId, database, today);
   if (name === "/verimi_sil") return deleteOwnData(userId, args, database);
   return null;
@@ -88,13 +96,22 @@ function profileText(userId, database) {
 function workoutLogText(userId, database, today) {
   const rows = userId === null ? [] : getRecentWorkoutLogs(userId, { database });
   if (!rows.length) {
-    return "Henuz antrenman kaydin yok. Kaydetmek icin yaptigini normal bir cumleyle yazman yeterli, ornegin \"bugun bench press 3x8 60 kg yaptim\".";
+    return "Henuz antrenman kaydin yok. Kaydetmek icin /kaydet bench press 3x8 60 yazabilir ya da yaptigini normal bir cumleyle anlatabilirsin, ornegin \"bugun bench press 3x8 60 kg yaptim\".";
   }
   return formatWorkoutLogSummary(rows, getWeeklyWorkoutTotals(userId, { database, today }), {
     previousWeek: getPreviousWeekWorkoutTotals(userId, { database, today }),
     targetDays: getActiveProgram(userId, database)?.program?.days_per_week ?? getProfile(userId, database)?.days_per_week ?? null,
     suggestions: getLoadSuggestions(userId, { database, today })
   });
+}
+
+// userId null ise (bot bu komutta kullaniciyi olusturur; dogrudan cagrilarda olabilir) yazmadan kullanimi gosterir.
+function saveWorkoutText(userId, args, database, today) {
+  const parsed = parseWorkoutText(args.join(" "));
+  if (!parsed || userId === null) return LOG_USAGE;
+  const result = logWorkout(userId, parsed, { database, today });
+  if (!result.ok) return `Kaydedilmedi. ${result.error}\n\n${LOG_USAGE}`;
+  return [`Kaydedildi (${result.date}):`, ...result.entries.map((entry) => `- ${formatWorkoutEntry(entry)}`), "", "Kayitlarin ve yuk onerisi icin /gunluk."].join("\n");
 }
 
 function deleteOwnData(userId, args, database) {

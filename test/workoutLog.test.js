@@ -8,7 +8,7 @@ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "fitzortness-workout-log-"
 process.env.DB_PATH = path.join(tempDir, "test.db");
 
 const { getDb, getOrCreateUser } = await import("../src/db.js");
-const { logWorkout, getRecentWorkoutLogs, getWeeklyWorkoutTotals, getLoadSuggestions, formatWorkoutLogSummary } = await import("../src/workoutLog.js");
+const { logWorkout, parseWorkoutText, getRecentWorkoutLogs, getWeeklyWorkoutTotals, getLoadSuggestions, formatWorkoutLogSummary } = await import("../src/workoutLog.js");
 const { runUserCommand } = await import("../src/userCommands.js");
 const { createCoachToolExecutor } = await import("../src/coachTools.js");
 const { deleteUserData } = await import("../src/userData.js");
@@ -66,6 +66,48 @@ test("one invalid entry rejects the whole workout and stores nothing", () => {
     assert.ok(result.error);
   }
   assert.deepEqual(rowsOf(user.id), []);
+});
+
+test("more than twenty entries in one call are rejected", () => {
+  const user = newUser();
+  const entries = Array.from({ length: 21 }, (_, index) => ({ exercise_name: `Hareket ${index}`, sets: 1, reps: 1 }));
+
+  assert.equal(logWorkout(user.id, { entries }, { today: TODAY }).ok, false);
+  assert.deepEqual(rowsOf(user.id), []);
+});
+
+test("workout text is parsed into entries and a day offset", () => {
+  assert.deepEqual(parseWorkoutText("bench press 3x8 60"), { entries: [{ exercise_name: "bench press", sets: 3, reps: 8, weight_kg: 60 }], daysAgo: 0 });
+  assert.deepEqual(parseWorkoutText("Squat 5 X 5 82,5kg; plank 3x30 dün"), {
+    entries: [{ exercise_name: "Squat", sets: 5, reps: 5, weight_kg: 82.5 }, { exercise_name: "plank", sets: 3, reps: 30, weight_kg: null }],
+    daysAgo: 1
+  });
+  assert.equal(parseWorkoutText("row 3x10 40.5 kg 3 gun once").daysAgo, 3);
+  assert.equal(parseWorkoutText("row 3x10 40 2 gün önce").entries[0].weight_kg, 40);
+  assert.equal(parseWorkoutText("row 3x10 bugun").daysAgo, 0);
+  for (const text of ["", "dun", "bench press", "bench press 3x", "3x8 60", "bench 3x8 60 70", "bench 3x8; ; squat"]) {
+    assert.equal(parseWorkoutText(text), null, text);
+  }
+});
+
+test("/kaydet stores a workout without the model and applies the log_workout rules", () => {
+  const user = newUser();
+
+  assert.equal(runUserCommand({ name: "/kaydet", args: ["Bench", "Press", "3x8", "62,5;", "barfiks", "3x10", "dun"], userId: user.id, today: TODAY }), [
+    "Kaydedildi (2026-03-09):",
+    "- Bench Press: 3 set x 8 tekrar, 62.5 kg",
+    "- barfiks: 3 set x 10 tekrar",
+    "",
+    "Kayitlarin ve yuk onerisi icin /gunluk."
+  ].join("\n"));
+  assert.equal(rowsOf(user.id).length, 2);
+
+  for (const args of [[], ["bench", "press"], ["bench", "0x8"], ["bench", "3x8", "5000"], ["bench", "3x8", "45", "gun", "once"]]) {
+    assert.match(runUserCommand({ name: "/kaydet", args, userId: user.id, today: TODAY }), /Kullanim: \/kaydet/, args.join(" "));
+  }
+  assert.match(runUserCommand({ name: "/kaydet", args: ["bench", "21x8"], userId: user.id, today: TODAY }), /^Kaydedilmedi\. bench: set sayisi 1-20 arasinda olmali\./);
+  assert.match(runUserCommand({ name: "/kaydet", args: ["bench", "3x8"], userId: null, today: TODAY }), /^Kullanim/);
+  assert.equal(rowsOf(user.id).length, 2);
 });
 
 test("/gunluk explains how to log when nothing is recorded", () => {

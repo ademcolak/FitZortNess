@@ -156,7 +156,7 @@ export async function handleMessage(message) {
 }
 
 // Kullanici komutlari kullanim limitine sayilmaz, konusma gecmisine yazilmaz ve
-// kayitli olmayan biri icin kullanici kaydi olusturmaz. Bilinmeyen komutlar sessizce yok sayilir.
+// kayitli olmayan biri icin kullanici kaydi olusturmaz (istisna: veri yazan /kaydet). Bilinmeyen komutlar sessizce yok sayilir.
 async function handleUserCommand(message, text) {
   const { name, args } = parseCommand(text);
   if (!isUserCommand(name)) return;
@@ -165,7 +165,7 @@ async function handleUserCommand(message, text) {
     await send(chatId, "Bu komut kisisel veri icerdigi icin yalnizca ozel sohbette calisir.");
     return;
   }
-  const user = findUserByTelegramId(message.from.id);
+  const user = name === "/kaydet" && args.length ? getOrCreateUser(message.from) : findUserByTelegramId(message.from.id);
   await send(chatId, runUserCommand({ name, args, userId: user?.id ?? null }));
 }
 

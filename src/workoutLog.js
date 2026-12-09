@@ -1,11 +1,36 @@
 import { getDb } from "./db.js";
 
 const MAX_DAYS_AGO = 30;
+const MAX_ENTRIES = 20;
 const SUMMARY_WORKOUT_DAYS = 5;
 const SUGGESTION_WINDOW_DAYS = 28;
 
 export function todayIso(now = new Date()) {
   return now.toISOString().slice(0, 10);
+}
+
+// "bench press 3x8 60; plank 3x30 dun" -> logWorkout girdisi. Anlasilmayan metin icin null.
+// Yalnizca ayristirir; aralik kontrolleri logWorkout'tadir, log_workout araciyla ayni kurallar gecerli olur.
+export function parseWorkoutText(text) {
+  let rest = String(text || "").trim();
+  let daysAgo = 0;
+  const day = rest.match(/(?:^|\s)(bug[uü]n|d[uü]n|(\d+)\s*g[uü]n\s*[oö]nce)$/i);
+  if (day) {
+    daysAgo = day[2] ? Number(day[2]) : /^d/i.test(day[1]) ? 1 : 0;
+    rest = rest.slice(0, day.index).trim();
+  }
+  const entries = [];
+  for (const part of rest.split(";").map((item) => item.trim()).filter(Boolean)) {
+    const match = part.match(/^(.+?)\s+(\d+)\s*[x×*]\s*(\d+)(?:\s+(\d+(?:[.,]\d+)?)\s*(?:kg)?)?$/i);
+    if (!match) return null;
+    entries.push({
+      exercise_name: match[1],
+      sets: Number(match[2]),
+      reps: Number(match[3]),
+      weight_kg: match[4] === undefined ? null : Number(match[4].replace(",", "."))
+    });
+  }
+  return entries.length ? { entries, daysAgo } : null;
 }
 
 // entries: [{ exercise_name, sets, reps, weight_kg? }]. Gecersiz tek bir satir varsa hicbiri yazilmaz.
@@ -27,6 +52,7 @@ export function logWorkout(userId, { entries = [], daysAgo = 0 } = {}, { databas
     cleaned.push({ exercise_name: name, sets, reps, weight_kg: weight });
   }
   if (!cleaned.length) return { ok: false, error: "Kaydedilecek hareket yok." };
+  if (cleaned.length > MAX_ENTRIES) return { ok: false, error: `Tek seferde en fazla ${MAX_ENTRIES} hareket kaydedilebilir.` };
 
   const performedOn = shiftDate(today, -offset);
   const insert = database.prepare("INSERT INTO workout_logs (user_id, performed_on, exercise_name, sets, reps, weight_kg) VALUES (?, ?, ?, ?, ?, ?)");
