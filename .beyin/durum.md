@@ -1,5 +1,5 @@
 # Durum
-Tarih: 2026-12-09 · Dal: claude/gunluk-ozet-kayit-saat · Son commit: 2bef272 (+ checkpoint commit'i) · Yazan: Claude
+Tarih: 2026-12-09 · Dal: claude/gunluk-ozet-kayit-saat · Son commit: 025bc6f (+ checkpoint commit'i) · Yazan: Claude
 
 ## Şu an
 Dal `main`den (7d3e31b) ayrıldı; push edilmedi, birleştirilmedi. Çalışma kopyası temiz.
@@ -27,8 +27,10 @@ Bot bu oturumda çalıştırılmadı; `/kaydet` ve yeni `/gunluk` çıktısı ge
   güne taşıdığı için uygulanmadı, kullanıcı kararı bekliyor.
 - Limit sayacı: yeni sürüm 00:00-03:00 (TR) arasında devreye girerse sayaç o gün bir kez 3 saat erken sıfırlanır.
   Başka etkisi yok, satır silinmez.
-- `/kaydet` günlük mesaj limitine sayılmıyor ve kullanıcı kaydı oluşturuyor (allowlist yine geçerli).
-  Limite sayılsın mı?
+- `/kaydet` günlük mesaj limitine sayılmıyor ve kullanıcı kaydı oluşturuyor. Allowlist doluyken yalnız izinli
+  kullanıcılar yazar; `TELEGRAM_ALLOW_ALL=true` ile herkes limitsiz satır yazabilir. Limite sayılsın mı?
+- `/kaydet` ağırlığı set x tekrardan sonra bekler; başa yazılırsa kaydetmez, kullanımı gösterir.
+  Tek kaydı silen ya da düzelten komut yok.
 - Yük önerisi programdaki tekrar hedefini bilmiyor; sabit adım kullanıyor (20 kg altı 1 kg, üstü 2,5 kg).
   Vücut ağırlığı hareketlerine öneri yok. Hareket adları yalnız harf büyüklüğü yok sayılarak eşleşir
   ("bench" ile "bench press" ayrı hareket sayılır).
