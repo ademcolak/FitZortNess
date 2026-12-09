@@ -21,3 +21,5 @@ admin komutları ayrı modüle taşındı, polling'e artan bekleme geldi. 228 te
 `claude/gunluk-ozet-kayit-saat` dalında dört commit: `/gunluk` haftalık özet ve yük önerisi, modelsiz `/kaydet`,
 günlük ve limit sayacı Europe/Istanbul gününe geçti (migrasyon yok), bağımlılıksız `npm run lint` ve CI adımı.
 239 test geçti. Push ve birleştirme yapılmadı.
+
+## [2026-12-09] birleştirme | claude/gunluk-ozet-kayit-saat doğrulandı, main'e alındı, push edildi; CI yeşil (lint adımı ilk kez koştu).

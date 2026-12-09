@@ -1,8 +1,8 @@
 # Durum
-Tarih: 2026-12-09 · Dal: claude/gunluk-ozet-kayit-saat · Son commit: 025bc6f (+ checkpoint commit'i) · Yazan: Claude
+Tarih: 2026-12-09 · Dal: main · Son commit: c453a48 (+ bu kayıt) · Yazan: Claude
 
 ## Şu an
-Dal `main`den (7d3e31b) ayrıldı; push edilmedi, birleştirilmedi. Çalışma kopyası temiz.
+`claude/gunluk-ozet-kayit-saat` üst ajanca doğrulanıp `main`'e alındı ve push edildi; CI (lint adımıyla) yeşil. Çalışma kopyası temiz.
 `npm test`: 239/239 (Windows, Node 24.16). `npm run lint`: 75 dosya, 0 sorun.
 Bot bu oturumda çalıştırılmadı; `/kaydet` ve yeni `/gunluk` çıktısı gerçek Telegram'da denenmedi.
 
