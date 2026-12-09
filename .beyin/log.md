@@ -16,3 +16,8 @@ admin komutları ayrı modüle taşındı, polling'e artan bekleme geldi. 228 te
 
 ## [2026-12-09] birlestir | Dal main'e alındı
 Üst ajan testleri yeniden koşup dalı `main`'e ileri sardı. Push kullanıcıda.
+
+## [2026-12-09] geliştirme | Günlük özeti, /kaydet, Türkiye saati, lint
+`claude/gunluk-ozet-kayit-saat` dalında dört commit: `/gunluk` haftalık özet ve yük önerisi, modelsiz `/kaydet`,
+günlük ve limit sayacı Europe/Istanbul gününe geçti (migrasyon yok), bağımlılıksız `npm run lint` ve CI adımı.
+239 test geçti. Push ve birleştirme yapılmadı.

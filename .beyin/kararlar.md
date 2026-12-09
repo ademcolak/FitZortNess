@@ -30,3 +30,27 @@ tarihi sunucu hesaplar (UTC).
 ## [2026-12-09] Gerçek veri setine bağlı test CI'da atlanır
 Neden: Veri seti lisans gereği depoda tutulmuyor; CI'da indirmek lisans ve ağ bağımlılığı getirir.
 Kapsam: `test/bootstrap.integration.test.js` veri seti yoksa gerekçesiyle "skipped" olur.
+
+## [2026-12-09] /kaydet kullanıcı kaydı oluşturur
+Neden: Model yokken kayıt eklemenin tek yolu bu komut; yazmak için kullanıcı satırı gerekir.
+"Kullanıcı komutları kayıt oluşturmaz, limite sayılmaz, grupta veri göstermez" (2026-12-09) kararını daraltır:
+kayıt oluşturmama kuralının tek istisnası argümanlı `/kaydet`. Limite sayılmama ve grupta çalışmama aynen geçerli.
+Kapsam: `src/bot.js` `handleUserCommand`. Limite sayılıp sayılmayacağı kullanıcı kararına bırakıldı.
+
+## [2026-12-09] Günlük ve limit günü Türkiye saatiyle, mevcut satırlar taşınmaz
+Neden: Kullanıcılar Türkiye'de; UTC günü gece 00:00-03:00 arası kayıtları önceki güne yazıyordu.
+"Antrenman günlüğünde tarih 'kaç gün önce' olarak alınır" (2026-12-09) kararındaki "(UTC)" kısmının yerine geçer;
+`days_ago` yaklaşımı aynen sürer.
+Kapsam: `todayIso` (Intl, Europe/Istanbul) günlük, `usage_daily` ve `/admin_usage` için tek kaynak.
+Eski `workout_logs` satırları ve `usage_daily` anahtarları değiştirilmedi: düzeltme kayıtları başka güne taşır,
+bu karar kullanıcıya ait. Oturum temizliği ve bilgi tabanı tarihleri UTC kaldı (kullanıcıya görünmez).
+
+## [2026-12-09] Yük önerisi kuralı
+Neden: Plan Aşama 2 deterministik, test edilebilir öneri istiyor; programdaki tekrar hedefi günlüğe bağlı değil.
+Kapsam: Son 7 günde yapılmış ağırlıklı hareketin son iki antrenman günündeki (28 gün içinde) en ağır seti
+karşılaştırılır. Yük aynı, set ve tekrar korunmuşsa artış (20 kg altı 1 kg, üstü 2,5 kg); aksi halde aynı yükte kal.
+Vücut ağırlığı ve tek kayıtlı hareketlere öneri yok.
+
+## [2026-12-09] Lint bağımlılıksız, yalnız sözdizimi
+Neden: Yeni paket eklenmemesi istendi. Plan Aşama 0'daki "eslint + prettier" maddesinin yerine geçer.
+Kapsam: `scripts/lint.js` (`node --check`, `debugger`, `test.only`). Stil ve kullanılmayan değişken denetimi yok.
