@@ -18,6 +18,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run lint
       # Egzersiz veri seti (vendor/) lisans geregi depoda yok; ona bagli tek test
       # (test/bootstrap.integration.test.js) CI'da gerekcesiyle "skipped" gorunur.
       - run: npm test

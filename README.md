@@ -47,6 +47,7 @@ Botu kullanabilecek Telegram kullanıcı ID'lerini `allowed-users.txt` dosyasın
 ```bash
 npm run setup:check   # zorunlu dosyalar (.env, veri seti, medya manifesti) hazır mı kontrol eder
 npm run bot           # veri setini/medyayı içe aktarır, smoke test çalıştırır, botu başlatır
+npm run lint          # sözdizimi kontrolü (node --check), unutulmuş debugger / test.only
 npm test              # birim ve entegrasyon testleri
 ```
 
@@ -72,7 +73,7 @@ Admin komutları (`/admin_users`, `/admin_usage`, `/admin_logs`, `/admin_errors`
 
 `npm test` (`node --test`) tüm birim ve entegrasyon testlerini koşar. Testler geçici veritabanı kullanır; Telegram ve model çağrıları sahte `fetch` ile karşılanır.
 
-GitHub Actions ([.github/workflows/test.yml](./.github/workflows/test.yml)) her push ve pull request'te Node 24 ile `npm ci` ve `npm test` çalıştırır. Egzersiz veri seti depoda tutulmadığı için ona bağlı tek test (`test/bootstrap.integration.test.js`) CI'da gerekçesiyle atlanır; veri seti indirilmiş yerel kurulumda koşar.
+GitHub Actions ([.github/workflows/test.yml](./.github/workflows/test.yml)) her push ve pull request'te Node 24 ile `npm ci`, `npm run lint` ve `npm test` çalıştırır. `npm run lint` bağımlılıksızdır ([scripts/lint.js](./scripts/lint.js)): her `.js` dosyasını `node --check` ile denetler, unutulmuş `debugger` ve `test.only` satırlarını yakalar; stil ya da kullanılmayan değişken denetimi yapmaz. Egzersiz veri seti depoda tutulmadığı için ona bağlı tek test (`test/bootstrap.integration.test.js`) CI'da gerekçesiyle atlanır; veri seti indirilmiş yerel kurulumda koşar.
 
 ## Ortam değişkenleri
 
