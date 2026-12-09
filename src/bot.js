@@ -18,6 +18,7 @@ import { getTelegramCommandSetupOperations } from "./telegramCommands.js";
 import { isUserCommand, parseCommand, runUserCommand, userHelpText } from "./userCommands.js";
 import { findUserByTelegramId } from "./userData.js";
 import { sendApprovedAnimation } from "./telegramMedia.js";
+import { todayIso } from "./workoutLog.js";
 
 const sessionEvaluator = createSessionEvaluator({ tracker: conversationTracker, evaluateWithModel: evaluateConversationSession });
 const WELCOME_TEXT = "Merhaba! Ben FitZortNess, antrenman programi olusturma, program analizi ve genel fitness sorularinda yardimci oluyorum. Ne istersen dogal bir cumleyle yazabilirsin, ornegin \"kas kazanimi icin 4 gunluk program hazirla\" gibi. Komutlar icin /help yazabilirsin.";
@@ -294,7 +295,7 @@ async function sendExerciseFormWithoutModel(chatId, userMessage) {
 }
 
 function checkAndIncrementUsage(userId) {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = todayIso();
   const db = getDb();
   db.prepare("INSERT OR IGNORE INTO usage_daily (day, user_id, count) VALUES (?, ?, 0)").run(day, userId);
   const userCount = db.prepare("SELECT count FROM usage_daily WHERE day = ? AND user_id = ?").get(day, userId).count;

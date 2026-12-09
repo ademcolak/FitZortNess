@@ -8,7 +8,7 @@ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "fitzortness-workout-log-"
 process.env.DB_PATH = path.join(tempDir, "test.db");
 
 const { getDb, getOrCreateUser } = await import("../src/db.js");
-const { logWorkout, parseWorkoutText, getRecentWorkoutLogs, getWeeklyWorkoutTotals, getLoadSuggestions, formatWorkoutLogSummary } = await import("../src/workoutLog.js");
+const { logWorkout, parseWorkoutText, todayIso, getRecentWorkoutLogs, getWeeklyWorkoutTotals, getLoadSuggestions, formatWorkoutLogSummary } = await import("../src/workoutLog.js");
 const { runUserCommand } = await import("../src/userCommands.js");
 const { createCoachToolExecutor } = await import("../src/coachTools.js");
 const { deleteUserData } = await import("../src/userData.js");
@@ -21,6 +21,13 @@ const rowsOf = (userId) => getDb().prepare("SELECT performed_on, exercise_name, 
 test.after(() => {
   getDb().close();
   fs.rmSync(tempDir, { recursive: true, force: true });
+});
+
+test("today is the Europe/Istanbul calendar day, not the UTC day", () => {
+  assert.equal(todayIso(new Date("2026-03-10T20:59:59Z")), "2026-03-10");
+  assert.equal(todayIso(new Date("2026-03-10T21:00:00Z")), "2026-03-11");
+  assert.equal(todayIso(new Date("2026-12-31T22:30:00Z")), "2027-01-01");
+  assert.equal(todayIso(new Date("2026-07-01T00:30:00Z")), "2026-07-01");
 });
 
 test("a workout is stored with date, exercise, sets, reps and weight", () => {

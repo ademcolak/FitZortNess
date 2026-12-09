@@ -65,6 +65,13 @@ test("/program explains how to create a program when none is saved", () => {
   }
 });
 
+test("/program shows the creation date as the Europe/Istanbul calendar day", () => {
+  const user = newUser();
+  getDb().prepare("INSERT INTO workout_programs (user_id, program_json, active, created_at) VALUES (?, ?, 1, '2026-03-10 22:15:00')").run(user.id, JSON.stringify(PROGRAM));
+
+  assert.match(runUserCommand({ name: "/program", userId: user.id }), /^Aktif programin \(2026-03-11 tarihinde olusturuldu\):/);
+});
+
 test("/program shows the saved active program without an analysis section", () => {
   const user = newUser();
   saveProgram(user.id, { ...PROGRAM, days: [{ name: "Eski Gun", exercises: [] }] }, 0);

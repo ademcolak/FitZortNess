@@ -5,8 +5,16 @@ const MAX_ENTRIES = 20;
 const SUMMARY_WORKOUT_DAYS = 5;
 const SUGGESTION_WINDOW_DAYS = 28;
 
+// Gunluk ve gunluk limit sayaci Turkiye takvim gunuyle tutulur. Eski (UTC gunuyle yazilmis) satirlar oldugu gibi kalir.
+const localDateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
+
+// Bir anin Turkiye saatine gore takvim gunu (YYYY-MM-DD).
+export function localDateIso(date) {
+  return localDateFormat.format(date);
+}
+
 export function todayIso(now = new Date()) {
-  return now.toISOString().slice(0, 10);
+  return localDateIso(now);
 }
 
 // "bench press 3x8 60; plank 3x30 dun" -> logWorkout girdisi. Anlasilmayan metin icin null.

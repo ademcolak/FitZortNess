@@ -9,9 +9,11 @@ import { pathToFileURL } from "node:url";
 const DB_MODULE = pathToFileURL(path.resolve("src/db.js")).href;
 const BOT_MODULE = pathToFileURL(path.resolve("src/bot.js")).href;
 
-function runCommands(messages, { chatType = "private", seed = false, adminUserIds = "999" } = {}) {
+// now: surecin saatini sabitler (ISO an). usageDay: o gun icin hazir bir sayac satiri ekler.
+function runCommands(messages, { chatType = "private", seed = false, adminUserIds = "999", now = null, usageDay = null } = {}) {
   const directory = mkdtempSync(path.join(tmpdir(), "fitzortness-user-command-"));
   const script = `
+    if (${JSON.stringify(now)}) (await import("node:test")).mock.timers.enable({ apis: ["Date"], now: new Date(${JSON.stringify(now)}) });
     const sent = [];
     const otherRequests = [];
     globalThis.fetch = async (url, options = {}) => {
@@ -29,6 +31,7 @@ function runCommands(messages, { chatType = "private", seed = false, adminUserId
         days: [{ name: "Gun 1", exercises: [{ exercise: { name: "Goblet Squat" }, sets: 3, reps: "10" }] }]
       }));
     }
+    if (${JSON.stringify(usageDay)}) getDb().prepare("INSERT INTO usage_daily (day, user_id, count) VALUES (?, ?, 4)").run(${JSON.stringify(usageDay)}, getOrCreateUser(from).id);
     const { handleMessage } = await import(${JSON.stringify(BOT_MODULE)});
     for (const text of ${JSON.stringify(messages)}) {
       await handleMessage({ chat: { id: 1, type: ${JSON.stringify(chatType)} }, from, text });
@@ -41,6 +44,7 @@ function runCommands(messages, { chatType = "private", seed = false, adminUserId
       profiles: count("user_profiles"),
       programs: count("workout_programs"),
       workoutLogs: count("workout_logs"),
+      usageDays: getDb().prepare("SELECT day FROM usage_daily WHERE count > 0 ORDER BY day").all().map((row) => row.day),
       messages: count("messages"),
       interactions: count("interaction_logs"),
       usage: getDb().prepare("SELECT COALESCE(SUM(count), 0) AS count FROM usage_daily").get().count
@@ -136,6 +140,20 @@ test("/kaydet without arguments does not create a user and is refused in a group
   assert.match(group.sent[0], /yalnizca ozel sohbette/);
   assert.equal(group.workoutLogs, 0);
   assert.equal(group.users, 0);
+});
+
+test("the workout log and the daily limit counter use the Europe/Istanbul day", () => {
+  // 21:30 UTC = Turkiye'de ertesi gun 00:30.
+  const now = "2026-03-10T21:30:00Z";
+  const result = runCommands(["merhaba", "/kaydet bench press 3x8 60"], { now });
+
+  assert.deepEqual(result.usageDays, ["2026-03-11"]);
+  assert.match(result.sent.at(-1), /^Kaydedildi \(2026-03-11\):/);
+
+  const admin = runCommands(["/admin_usage"], { now, adminUserIds: "123", usageDay: "2026-03-11" });
+  assert.match(admin.sent.at(-1), /\| 4$/);
+  const utcDayRow = runCommands(["/admin_usage"], { now, adminUserIds: "123", usageDay: "2026-03-10" });
+  assert.match(utcDayRow.sent.at(-1), /Bugun kullanim yok/);
 });
 
 test("personal-data commands are refused in a group chat", () => {

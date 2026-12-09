@@ -64,6 +64,8 @@ Bot esas olarak serbest metinle kullanılır; komutlar kayıtlı veriyi görmek,
 | `/gunluk` | Son beş antrenman gününün kayıtlarını, son 7 gün ile önceki 7 günün toplamını, aktif programın haftalık gün hedefine uyumu ve yük önerisini gösterir. Öneri deterministiktir: hareketin son iki antrenman günündeki en ağır setini karşılaştırır; set ve tekrar korunduysa küçük bir artış (20 kg altında 1 kg, üstünde 2,5 kg), değilse aynı yükte kalmayı önerir. |
 | `/verimi_sil` | Kullanıcının kendi verisini siler. İki adımlıdır: önce ne silineceğini açıklar, `/verimi_sil onayla` ile siler. Telegram kullanıcı ID'si ve o günün mesaj sayacı (günlük limit için) kalır. |
 
+Antrenman günlüğünün tarihleri ve günlük mesaj sayacı Türkiye saatine (Europe/Istanbul) göre tutulur. Bu değişiklikten önce yazılmış günlük satırları UTC gününü taşır ve olduğu gibi bırakılmıştır.
+
 Admin komutları (`/admin_users`, `/admin_usage`, `/admin_logs`, `/admin_errors`, `/admin_evaluate`, `/admin_insights`, `/admin_feedback`, `/admin_reset_limit`, `/admin_clear_user`, `/admin_delete_user`, `/admin_clear_all`) yalnızca admin ID'lerine ve özel sohbette açıktır; silme komutları `CONFIRM` ister.
 
 ## Testler ve CI
@@ -82,7 +84,7 @@ En önemlileri; tam liste için [.env.example](./.env.example):
 | `TELEGRAM_ALLOWED_USER_IDS_FILE` / `TELEGRAM_ALLOWED_USER_IDS` | İzinli kullanıcı listesi (dosya veya virgülle ayrılmış ID'ler). |
 | `TELEGRAM_ADMIN_USER_IDS` | Admin komutlarına erişebilecek ID'ler. |
 | `OPENAI_API_KEY` / `LLM_*` | Sohbet katmanı için model erişimi. Boş bırakılırsa bot yalnızca kural motoruyla, sabit metin yanıtlarıyla çalışır. |
-| `DAILY_USER_MESSAGE_LIMIT` / `DAILY_TOTAL_MESSAGE_LIMIT` | Günlük kullanım limitleri. |
+| `DAILY_USER_MESSAGE_LIMIT` / `DAILY_TOTAL_MESSAGE_LIMIT` | Günlük kullanım limitleri. Gün, Türkiye saatine (Europe/Istanbul) göre gece yarısı döner. |
 | `DB_PATH` | SQLite veritabanı yolu. |
 
 ## Proje yapısı

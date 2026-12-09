@@ -1,7 +1,7 @@
 import { getActiveProgram, getDb, getProfile } from "./db.js";
 import { formatProgram } from "./formatters.js";
 import { deleteUserData } from "./userData.js";
-import { formatWorkoutEntry, formatWorkoutLogSummary, getLoadSuggestions, getPreviousWeekWorkoutTotals, getRecentWorkoutLogs, getWeeklyWorkoutTotals, logWorkout, parseWorkoutText, todayIso } from "./workoutLog.js";
+import { formatWorkoutEntry, formatWorkoutLogSummary, getLoadSuggestions, getPreviousWeekWorkoutTotals, getRecentWorkoutLogs, getWeeklyWorkoutTotals, localDateIso, logWorkout, parseWorkoutText, todayIso } from "./workoutLog.js";
 
 export const USER_COMMANDS = [
   { command: "program", description: "Aktif antrenman programini goster" },
@@ -132,6 +132,9 @@ function listLabel(values, emptyLabel = "") {
   return items.length ? items.join(", ") : emptyLabel;
 }
 
+// SQLite CURRENT_TIMESTAMP ("YYYY-MM-DD HH:MM:SS", UTC) degerini Turkiye takvim gunu olarak gosterir.
 function dateLabel(timestamp) {
-  return String(timestamp || "").slice(0, 10) || "bilinmiyor";
+  const text = String(timestamp || "");
+  const date = new Date(`${text.replace(" ", "T")}Z`);
+  return Number.isNaN(date.getTime()) ? text.slice(0, 10) || "bilinmiyor" : localDateIso(date);
 }

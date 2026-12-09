@@ -3,6 +3,7 @@ import { conversationTracker } from "./conversationTracker.js";
 import { getDb } from "./db.js";
 import { isDestructiveAdminActionConfirmed } from "./inputValidation.js";
 import { deleteUserData, findUserByTelegramId } from "./userData.js";
+import { todayIso } from "./workoutLog.js";
 
 export const ADMIN_COMMANDS = new Set([
   "/admin_users",
@@ -40,7 +41,7 @@ export async function handleAdminCommand({ chatId, telegramUserId, text, send, s
     return;
   }
   if (command === "/admin_usage") {
-    const day = new Date().toISOString().slice(0, 10);
+    const day = todayIso();
     const rows = getDb().prepare(`
       SELECT u.telegram_user_id, u.display_name, d.count
       FROM usage_daily d
