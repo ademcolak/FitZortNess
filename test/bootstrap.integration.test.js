@@ -8,7 +8,14 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-test("startup integrates the real dataset, media import, database migration, and smoke test", (t) => {
+// Gercek veri seti lisans geregi depoda tutulmaz (vendor/ .gitignore'da). Temiz bir checkout'ta
+// ve CI'da bu test acik bir gerekceyle atlanir; veri seti indirilmis yerel kurulumda kosar.
+const datasetPath = path.resolve(projectRoot, process.env.DATASET_PATH || "./vendor/exercises-dataset/data/exercises.json");
+const skipWithoutDataset = fs.existsSync(datasetPath)
+  ? false
+  : "egzersiz veri seti yok (vendor/exercises-dataset); README'deki indirme adimindan sonra kosar";
+
+test("startup integrates the real dataset, media import, database migration, and smoke test", { skip: skipWithoutDataset }, (t) => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "fitzortness-bootstrap-"));
   t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
   const dbPath = path.join(tempDir, "fitzortness.db");
