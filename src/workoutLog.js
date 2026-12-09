@@ -30,7 +30,8 @@ export function parseWorkoutText(text) {
   const entries = [];
   for (const part of rest.split(";").map((item) => item.trim()).filter(Boolean)) {
     const match = part.match(/^(.+?)\s+(\d+)\s*[x×*]\s*(\d+)(?:\s+(\d+(?:[.,]\d+)?)\s*(?:kg)?)?$/i);
-    if (!match) return null;
+    // "bench 60 3x8": agirlik basa yazilmis; adin parcasi sanip agirliksiz kaydetmek yerine reddet.
+    if (!match || /(\d|kg)$/i.test(match[1])) return null;
     entries.push({
       exercise_name: match[1],
       sets: Number(match[2]),

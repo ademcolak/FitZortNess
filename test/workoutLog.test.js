@@ -92,7 +92,7 @@ test("workout text is parsed into entries and a day offset", () => {
   assert.equal(parseWorkoutText("row 3x10 40.5 kg 3 gun once").daysAgo, 3);
   assert.equal(parseWorkoutText("row 3x10 40 2 gün önce").entries[0].weight_kg, 40);
   assert.equal(parseWorkoutText("row 3x10 bugun").daysAgo, 0);
-  for (const text of ["", "dun", "bench press", "bench press 3x", "3x8 60", "bench 3x8 60 70", "bench 3x8; ; squat"]) {
+  for (const text of ["", "dun", "bench press", "bench press 3x", "3x8 60", "bench 3x8 60 70", "bench 60 3x8", "bench 60kg 3x8 dun", "bench 3x8; ; squat"]) {
     assert.equal(parseWorkoutText(text), null, text);
   }
 });
