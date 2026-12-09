@@ -1,7 +1,8 @@
 # Durum
-Tarih: 2026-12-09 · Dal: claude/kullanici-akislari · Son commit: eda2e9b (+ belge commit'i) · Yazan: Claude
+Tarih: 2026-12-09 · Dal: main · Son commit: eda2e9b (+ belge commit'i) · Yazan: Claude
 
 ## Şu an
+Üst ajan dalı bağımsız doğruladı (testleri yeniden koştu) ve `main`'e ileri sararak birleştirdi. `main` GitHub'ın önünde; push bekliyor (bu ortamdan push engelli, kullanıcı atacak). Aşağıdaki dal ve birleştirme notları birleştirme öncesine aittir.
 Dal `main`den (ecd6264) ayrıldı, push edilmedi, birleştirilmedi. Çalışma kopyası temiz.
 `node --test`: 228 test, 228 geçti (Linux, Node 22.23; proje Node 24+ istiyor).
 Temiz checkout'ta (.env, vendor/, yerel DB yok): 227 geçti, 1 gerekçeli atlandı (gerçek veri seti testi).

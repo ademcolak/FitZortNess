@@ -13,3 +13,6 @@ admin komutları ayrı modüle taşındı, polling'e artan bekleme geldi. 228 te
 ## [2026-12-09] duzelt | Testler gercek veritabanindan ayrildi
 `bootstrap.test.js` ve `programEngine.test.js` `DB_PATH` vermedigi icin `./data/fitzortness.db` dosyasini acip migrasyon kosuyordu.
 `npm test` artik `test-support/isolateDb.js` ile gecici veritabani kullaniyor. 228/228, gercek dosyanin degisim zamani sabit kaldi.
+
+## [2026-12-09] birlestir | Dal main'e alındı
+Üst ajan testleri yeniden koşup dalı `main`'e ileri sardı. Push kullanıcıda.
