@@ -114,7 +114,7 @@ ticari olmayan kullanımla sınırlı, depoda da yok; imaja gömmek onu dağıtm
 Kapsam: Dockerfile `COPY . .` kullanmaz, yalnız `src`, `scripts`, `knowledge`, `media` kopyalar; `.dockerignore` ikinci engel.
 `compose.yaml` `DB_PATH` ve `BACKUP_DIR` değerlerini `/app/data` ve `/app/backups` volume'larına sabitler (`environment`,
 `env_file`'ı ezer; `.env`'deki göreli yol volume dışına düşmesin). Bind mount yerine adlandırılmış volume: Docker Desktop'ta
-Windows klasörüne bağlı SQLite WAL dosyasının kilitlenmesine güvenmedim. Bedeli: yereldeki veritabanı kendiliğinden görünmez, elle taşınır.
+Windows klasörüne bağlı SQLite dosyasında kilitlerin doğru çalışacağına güvenmedim. Bedeli: yereldeki veritabanı kendiliğinden görünmez, elle taşınır.
 
 ## [2026-12-10] Konteynerde /tmp tmpfs, kilit koduna dokunulmadı (ajan kararı)
 Neden: `botInstanceLock` kilidi `/tmp`'de PID ile tutar. Konteynerde bot her açılışta aynı PID'i alır; temiz kapanmayan konteyner
