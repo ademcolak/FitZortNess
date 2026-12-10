@@ -142,6 +142,22 @@ test("/kaydet without arguments does not create a user and is refused in a group
   assert.equal(group.users, 0);
 });
 
+test("/geri_al removes the last logged row, creates no user and is refused in a group chat", () => {
+  const result = runCommands(["/kaydet squat 5x5 80; plank 3x30", "/geri_al", "/gunluk"]);
+  assert.match(result.sent[1], /^Silindi \(\d{4}-\d{2}-\d{2}\):\n- plank: 3 set x 30 tekrar/);
+  assert.match(result.sent[2], /- squat: 5 set x 5 tekrar, 80 kg/);
+  assert.doesNotMatch(result.sent[2], /plank/);
+  assert.equal(result.workoutLogs, 1);
+  assert.equal(result.usage, 0);
+
+  const stranger = runCommands(["/geri_al"]);
+  assert.match(stranger.sent[0], /Silinecek antrenman kaydin yok/);
+  assert.equal(stranger.users, 0);
+
+  const group = runCommands(["/geri_al"], { chatType: "group" });
+  assert.match(group.sent[0], /yalnizca ozel sohbette/);
+});
+
 test("the workout log and the daily limit counter use the Europe/Istanbul day", () => {
   // 21:30 UTC = Turkiye'de ertesi gun 00:30.
   const now = "2026-03-10T21:30:00Z";

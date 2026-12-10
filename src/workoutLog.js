@@ -76,6 +76,15 @@ export function logWorkout(userId, { entries = [], daysAgo = 0 } = {}, { databas
   return { ok: true, date: performedOn, entries: cleaned };
 }
 
+// Kullanicinin en son yazilan tek satirini siler ve geri verir; kayit yoksa null.
+export function deleteLastWorkoutLog(userId, { database = getDb() } = {}) {
+  return database.prepare(`
+    DELETE FROM workout_logs
+    WHERE id = (SELECT MAX(id) FROM workout_logs WHERE user_id = ?)
+    RETURNING performed_on, exercise_name, sets, reps, weight_kg
+  `).get(userId) ?? null;
+}
+
 export function getRecentWorkoutLogs(userId, { workoutDays = SUMMARY_WORKOUT_DAYS, database = getDb() } = {}) {
   return database.prepare(`
     SELECT performed_on, exercise_name, sets, reps, weight_kg

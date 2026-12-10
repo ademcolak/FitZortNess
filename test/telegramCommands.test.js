@@ -7,6 +7,7 @@ const USER_MENU = [
   { command: "profil", description: "Kayitli profil bilgilerini goster" },
   { command: "kaydet", description: "Antrenman kaydi ekle: /kaydet bench press 3x8 60" },
   { command: "gunluk", description: "Antrenman kayitlari, haftalik ozet ve yuk onerisi" },
+  { command: "geri_al", description: "Son antrenman kaydini (tek satir) sil" },
   { command: "verimi_sil", description: "Kayitli verilerimi sil" },
   { command: "help", description: "Komutlari goster" }
 ];

@@ -63,6 +63,7 @@ Bot esas olarak serbest metinle kullanılır; komutlar kayıtlı veriyi görmek,
 | `/profil` | Kayıtlı hedef, seviye, haftalık gün, ekipman ve kısıt bilgilerini gösterir. |
 | `/kaydet` | Model olmadan günlüğe kayıt ekler: `/kaydet bench press 3x8 60`. Ağırlık isteğe bağlıdır (ondalık için `62,5` ya da `62.5`); sona `dun` ya da `3 gun once` yazılabilir; birden fazla hareket `;` ile ayrılır. Sınırlar `log_workout` ile aynıdır (1-20 set, 1-200 tekrar, 0-1000 kg, en çok 30 gün önce, tek seferde 20 hareket). Kayıtlı olmayan kullanıcı için kullanıcı kaydı oluşturur. |
 | `/gunluk` | Son beş antrenman gününün kayıtlarını, son 7 gün ile önceki 7 günün toplamını, aktif programın haftalık gün hedefine uyumu ve yük önerisini gösterir. Öneri deterministiktir: hareketin son iki antrenman günündeki en ağır setini karşılaştırır; set ve tekrar korunduysa küçük bir artış (20 kg altında 1 kg, üstünde 2,5 kg), değilse aynı yükte kalmayı önerir. |
+| `/geri_al` | Kullanıcının en son yazılan tek günlük satırını siler ve sildiği satırı gösterir (`/kaydet` ya da sohbetten kaydedilmiş olabilir). `;` ile birden fazla hareket girildiyse her çağrı sondan bir satır siler. Onay istemez. |
 | `/verimi_sil` | Kullanıcının kendi verisini siler. İki adımlıdır: önce ne silineceğini açıklar, `/verimi_sil onayla` ile siler. Telegram kullanıcı ID'si ve o günün mesaj sayacı (günlük limit için) kalır. |
 
 Antrenman günlüğünün tarihleri ve günlük mesaj sayacı Türkiye saatine (Europe/Istanbul) göre tutulur. Bu değişiklikten önce yazılmış günlük satırları UTC gününü taşır ve olduğu gibi bırakılmıştır.
@@ -93,7 +94,7 @@ En önemlileri; tam liste için [.env.example](./.env.example):
 ```
 src/
   bot.js              Telegram mesaj döngüsü, komut yönlendirme, oturum akışı
-  userCommands.js      Kullanıcı komutları (/program, /profil, /kaydet, /gunluk, /verimi_sil, /help)
+  userCommands.js      Kullanıcı komutları (/program, /profil, /kaydet, /gunluk, /geri_al, /verimi_sil, /help)
   adminCommands.js     Admin komutları ve sorguları
   userData.js          Kullanıcı verisi silme (admin ve kullanıcı komutları ortak kullanır)
   workoutLog.js        Antrenman günlüğü: kayıt, son kayıtlar, haftalık özet, yük önerisi

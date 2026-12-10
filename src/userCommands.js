@@ -1,13 +1,14 @@
 import { getActiveProgram, getDb, getProfile } from "./db.js";
 import { formatProgram } from "./formatters.js";
 import { deleteUserData } from "./userData.js";
-import { formatWorkoutEntry, formatWorkoutLogSummary, getLoadSuggestions, getPreviousWeekWorkoutTotals, getRecentWorkoutLogs, getWeeklyWorkoutTotals, localDateIso, logWorkout, parseWorkoutText, todayIso } from "./workoutLog.js";
+import { deleteLastWorkoutLog, formatWorkoutEntry, formatWorkoutLogSummary, getLoadSuggestions, getPreviousWeekWorkoutTotals, getRecentWorkoutLogs, getWeeklyWorkoutTotals, localDateIso, logWorkout, parseWorkoutText, todayIso } from "./workoutLog.js";
 
 export const USER_COMMANDS = [
   { command: "program", description: "Aktif antrenman programini goster" },
   { command: "profil", description: "Kayitli profil bilgilerini goster" },
   { command: "kaydet", description: "Antrenman kaydi ekle: /kaydet bench press 3x8 60" },
   { command: "gunluk", description: "Antrenman kayitlari, haftalik ozet ve yuk onerisi" },
+  { command: "geri_al", description: "Son antrenman kaydini (tek satir) sil" },
   { command: "verimi_sil", description: "Kayitli verilerimi sil" },
   { command: "help", description: "Komutlari goster" }
 ];
@@ -49,6 +50,7 @@ export function runUserCommand({ name, args = [], userId = null, database = getD
   if (name === "/profil") return profileText(userId, database);
   if (name === "/kaydet") return saveWorkoutText(userId, args, database, today);
   if (name === "/gunluk") return workoutLogText(userId, database, today);
+  if (name === "/geri_al") return undoLastWorkoutText(userId, database);
   if (name === "/verimi_sil") return deleteOwnData(userId, args, database);
   return null;
 }
@@ -111,7 +113,13 @@ function saveWorkoutText(userId, args, database, today) {
   if (!parsed || userId === null) return LOG_USAGE;
   const result = logWorkout(userId, parsed, { database, today });
   if (!result.ok) return `Kaydedilmedi. ${result.error}\n\n${LOG_USAGE}`;
-  return [`Kaydedildi (${result.date}):`, ...result.entries.map((entry) => `- ${formatWorkoutEntry(entry)}`), "", "Kayitlarin ve yuk onerisi icin /gunluk."].join("\n");
+  return [`Kaydedildi (${result.date}):`, ...result.entries.map((entry) => `- ${formatWorkoutEntry(entry)}`), "", "Kayitlarin ve yuk onerisi icin /gunluk. Yanlis girdiysen /geri_al son satiri siler."].join("\n");
+}
+
+function undoLastWorkoutText(userId, database) {
+  const removed = userId === null ? null : deleteLastWorkoutLog(userId, { database });
+  if (!removed) return "Silinecek antrenman kaydin yok.";
+  return [`Silindi (${removed.performed_on}):`, `- ${formatWorkoutEntry(removed)}`, "", "Bir onceki satiri da silmek icin yeniden /geri_al yaz."].join("\n");
 }
 
 function deleteOwnData(userId, args, database) {

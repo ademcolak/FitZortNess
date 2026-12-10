@@ -105,7 +105,7 @@ test("/kaydet stores a workout without the model and applies the log_workout rul
     "- Bench Press: 3 set x 8 tekrar, 62.5 kg",
     "- barfiks: 3 set x 10 tekrar",
     "",
-    "Kayitlarin ve yuk onerisi icin /gunluk."
+    "Kayitlarin ve yuk onerisi icin /gunluk. Yanlis girdiysen /geri_al son satiri siler."
   ].join("\n"));
   assert.equal(rowsOf(user.id).length, 2);
 
@@ -115,6 +115,25 @@ test("/kaydet stores a workout without the model and applies the log_workout rul
   assert.match(runUserCommand({ name: "/kaydet", args: ["bench", "21x8"], userId: user.id, today: TODAY }), /^Kaydedilmedi\. bench: set sayisi 1-20 arasinda olmali\./);
   assert.match(runUserCommand({ name: "/kaydet", args: ["bench", "3x8"], userId: null, today: TODAY }), /^Kullanim/);
   assert.equal(rowsOf(user.id).length, 2);
+});
+
+test("/geri_al deletes only the caller's most recently written row, one row per call", () => {
+  const user = newUser();
+  const other = newUser();
+  runUserCommand({ name: "/kaydet", args: ["squat", "5x5", "80;", "plank", "3x30", "dun"], userId: user.id, today: TODAY });
+  runUserCommand({ name: "/kaydet", args: ["row", "3x8", "40"], userId: other.id, today: TODAY });
+
+  assert.equal(runUserCommand({ name: "/geri_al", userId: user.id }), [
+    "Silindi (2026-03-09):",
+    "- plank: 3 set x 30 tekrar",
+    "",
+    "Bir onceki satiri da silmek icin yeniden /geri_al yaz."
+  ].join("\n"));
+  assert.deepEqual(rowsOf(user.id).map((row) => row.exercise_name), ["squat"]);
+
+  assert.match(runUserCommand({ name: "/geri_al", userId: user.id }), /^Silindi \(2026-03-09\):\n- squat: 5 set x 5 tekrar, 80 kg/);
+  for (const userId of [user.id, null]) assert.equal(runUserCommand({ name: "/geri_al", userId }), "Silinecek antrenman kaydin yok.");
+  assert.equal(rowsOf(other.id).length, 1);
 });
 
 test("/gunluk explains how to log when nothing is recorded", () => {
