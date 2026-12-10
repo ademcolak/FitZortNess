@@ -45,6 +45,8 @@ export const config = {
   telegramImageMaxBytes: toInt(process.env.TELEGRAM_IMAGE_MAX_BYTES, 8 * 1024 * 1024),
   allowOpenPilot: process.env.TELEGRAM_ALLOW_ALL === "true",
   dbPath: path.resolve(process.env.DB_PATH || "./data/fitzortness.db"),
+  backupDir: path.resolve(process.env.BACKUP_DIR || "./backups"),
+  backupKeep: toInt(process.env.BACKUP_KEEP, 14),
   datasetPath: path.resolve(process.env.DATASET_PATH || "./vendor/exercises-dataset/data/exercises.json"),
   exerciseMediaManifestPath: path.resolve(process.env.EXERCISE_MEDIA_MANIFEST || "./media/exercise-media.json"),
   exerciseMediaAllowedHosts: parseCsv(process.env.EXERCISE_MEDIA_ALLOWED_HOSTS || "upload.wikimedia.org"),

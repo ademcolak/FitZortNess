@@ -49,7 +49,19 @@ npm run setup:check   # zorunlu dosyalar (.env, veri seti, medya manifesti) haz�
 npm run bot           # veri setini/medyayı içe aktarır, smoke test çalıştırır, botu başlatır
 npm run lint          # sözdizimi kontrolü (node --check), unutulmuş debugger / test.only
 npm test              # birim ve entegrasyon testleri
+npm run backup        # veritabanının tarihli yedeğini alır (bkz. Yedekleme)
 ```
+
+## Yedekleme
+
+```bash
+npm run backup                       # ./backups altına, son 14 yedek kalır
+npm run backup -- D:/yedek 30        # hedef klasör ve saklanacak yedek sayısı argümanla
+```
+
+`DB_PATH` ile gösterilen veritabanını SQLite'ın çevrimiçi yedekleme API'siyle kopyalar; bot çalışırken de alınabilir, kopya yalnız tamamlanmış yazmaları içerir. Dosya adı UTC zamanını taşır: `fitzortness-YYYYAAGG-SSDDSS.db`. Kopya bütünlük kontrolünden (`PRAGMA integrity_check`) geçtikten sonra aynı klasördeki eski yedeklerden en yeni N tanesi bırakılır; betik yalnız kendi adlandırdığı dosyaları siler. Varsayılan klasör ve sayı `BACKUP_DIR` ile `BACKUP_KEEP` ortam değişkenlerinden gelir, argüman verilirse argüman geçerlidir.
+
+Bot yedeği kendisi almaz. Günlük yedek için komutu işletim sisteminin zamanlayıcısına (Windows Görev Zamanlayıcı, cron) bağla. Geri yüklemek için botu durdur, yedek dosyasını `DB_PATH` yoluna kopyala.
 
 ## Komutlar
 
@@ -88,6 +100,7 @@ En önemlileri; tam liste için [.env.example](./.env.example):
 | `OPENAI_API_KEY` / `LLM_*` | Sohbet katmanı için model erişimi. Boş bırakılırsa bot yalnızca kural motoruyla, sabit metin yanıtlarıyla çalışır. |
 | `DAILY_USER_MESSAGE_LIMIT` / `DAILY_TOTAL_MESSAGE_LIMIT` | Günlük kullanım limitleri. Gün, Türkiye saatine (Europe/Istanbul) göre gece yarısı döner. |
 | `DB_PATH` | SQLite veritabanı yolu. |
+| `BACKUP_DIR` / `BACKUP_KEEP` | `npm run backup` hedef klasörü (varsayılan `./backups`) ve saklanacak yedek sayısı (varsayılan 14). |
 
 ## Proje yapısı
 

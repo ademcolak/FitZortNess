@@ -6,6 +6,7 @@
   "description": "Local Telegram MVP for rule-based fitness coaching with optional OpenAI responses.",
   "scripts": {
     "bot": "node src/start.js",
+    "backup": "node scripts/backup.js",
     "setup:check": "node src/checkSetup.js",
     "lint": "node scripts/lint.js",
     "test": "node --import ./test-support/isolateDb.js --test"
