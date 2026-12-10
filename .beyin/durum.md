@@ -1,47 +1,52 @@
 # Durum
-Tarih: 2026-12-10 · Dal: main · Son commit: bd3c9f7 (+ bu kayıt) · Yazan: Claude
+Tarih: 2026-12-10 · Dal: claude/yalitim-yedek-profil (main'den; birleştirilmedi, push yok) · Son commit: 94cf5d3 (+ bu kayıt) · Yazan: Claude
 
 ## Şu an
-`claude/geri-al-kayit-siniri` üst ajanca okunup doğrulandı, `main`'e alındı, push edildi; CI yeşil.
-`npm test`: 246/246 (Windows, Node 24.16). `npm run lint`: 76 dosya, 0 sorun.
-Bot bu oturumda çalıştırılmadı; `/geri_al` ve kayıt tavanı gerçek Telegram'da denenmedi.
-Şema değişmedi, mevcut satırlara dokunan migrasyon yok.
+main = origin/main = 98db065, CI yeşil. Bu dalda üç kod commit'i var: `npm test` 258/258, `npm run lint` 78 dosya 0 sorun.
+Bot hiçbir ajan oturumunda çalıştırılmadı. Aşağıdaki davranışların hiçbiri gerçek Telegram'da denenmedi.
+Şema değişmedi, mevcut satırlara dokunan migrasyon yok. `npm run backup` gerçek veritabanına karşı koşulmadı.
 
-## Yapılan
-- Test yalıtımı: `test-support/isolateDb.js` artık `ENV_FILE` ve `TELEGRAM_ALLOWED_USER_IDS_FILE` değerlerini de
-  geçici yollara çevirir, geçici klasör dışındaki `DB_PATH`'i ezer. Alt süreçler ortamı devraldığı için cwd depo
-  olsa da yerel `.env` ve allowlist okunmaz. `config.js`: `ENV_FILE` yoksa eskisi gibi `.env`. Kanıt: `test/isolation.test.js`.
-- `/geri_al`: çağıranın en son yazılan tek günlük satırını siler, sildiğini gösterir. Onay istemez, özel sohbet,
-  kullanıcı kaydı oluşturmaz, menüde.
-- Kayıt tavanı: kullanıcı başına kayan 24 saatte 100 satır, `logWorkout` içinde (`/kaydet` ve `log_workout` ortak).
-- Yük önerisi: `aliasSeed` tablosundaki birebir eş anlamlılar tek hareket sayılır (`canonicalExerciseName`).
-- `PRAGMA user_version` yapılmadı; neden kararlar.md'de.
+## Yapılan: ajan kararıyla, main'de canlı
+Botu main'den başlatınca yürürlükte olur. Her biri `git revert <hash>` ile geri alınır; hiçbiri veri taşımadı.
+- Günlük ve limit günü Türkiye saatinde (30ec7f5). Geçişte sayaç bir kez 3 saat erken sıfırlanabilir. Geri alırsan gün yine UTC olur.
+- `/kaydet` (4209c17, 025bc6f): mesaj limitine sayılmaz, kullanıcı kaydı oluşturur. Tavan 24 saatte 100 satır (7599f97), adminler dahil.
+- `/geri_al` (460039f): tek satır siler, onay istemez, sohbetten yazılanı da siler, yaş sınırı yok. Silinen satır geri gelmez.
+- `/gunluk` haftalık özet ve yük önerisi (e92e2ae). Eş anlamlı adlar birleşir (96ad8f6); "curl", "row" gibi genel adlar
+  tablonun varsayılan hareketine bağlanır (curl = dumbbell bicep curl). Kayıtlı adlar değişmez.
+- Bağımlılıksız lint (2bef272): sözdizimi, `debugger`, `test.only`. Botun davranışını etkilemez.
 
-## Sıradaki
-1. Dalı gözden geçir, `main`'e al, CI'ı doğrula.
-2. Gerçek botta dene: `/kaydet squat 5x5 80; plank 3x30`, `/geri_al` (plank silinmeli), `/gunluk`, menüde `/geri_al`.
-3. Aşağıdaki açık konulardan karar gerekenleri kullanıcıya sor.
+Bu dalda, main'e alınınca canlı:
+- bd5b5b9 Test yalıtımı: `node --test test/x.test.js` doğrudan koşulursa `src/config.js` hata verip durur, yerel `.env` okunmaz,
+  gerçek veritabanı açılmaz. Tek dosya için `npm test -- test/x.test.js`. `npm run bot` yolu aynı; alt süreç testiyle kanıtlı.
+- e72a253 `npm run backup -- [klasör] [adet]`: `fitzortness-YYYYAAGG-SSDDSS.db` (UTC), varsayılan `./backups` ve son 14 yedek
+  (`BACKUP_DIR`, `BACKUP_KEEP`). Bot çalışırken alınabilir. Bot yedeği kendisi almaz. Yalnız geçici test veritabanıyla denendi.
+- 94cf5d3 `/profil hedef kas|yag|kuvvet|genel`, `/profil seviye baslangic|orta|ileri`, `/profil gun 3|4|5`. Yalnız mevcut profili
+  değiştirir, kayıt oluşturmaz, aktif programa dokunmaz. Menüdeki `/profil` açıklaması değişti.
+
+## Sıradaki: seni bekleyen
+1. Dal main'e alındıysa botu başlatmadan önce `npm run backup` ile ilk yedeği al.
+2. Botu başlat, birlikte deneyelim: `/help` ve menü, `/kaydet squat 5x5 80; plank 3x30`, `/geri_al` (plank silinmeli), `/gunluk`,
+   `/profil`, `/profil gun 4`, `/program`, `/verimi_sil` (yalnız ilk adım), sohbetten "bugün bench 3x8 60 kg yaptım".
+3. Eski günlük satırları UTC gününü taşıyor; 00:00-03:00 (TR) arası girilenler bir gün önce görünür. Taşınsın mı? Uygulanmadı.
+4. `/verimi_sil` Telegram ID'sini ve günlük sayacı bırakıyor. Tam silme istiyor musun?
+5. Veri seti lisansı ticari olmayan kullanıma izinli; açık pilot ya da ücretli kullanımdan önce karar gerek.
+6. Lint gerçek bir linter değil. eslint için yeni bağımlılık kararı senin.
+7. Günlük yedek istiyorsan `npm run backup` komutunu Windows Görev Zamanlayıcı'ya sen bağlarsın.
 
 ## Açık konular
-- Eski günlük satırları UTC gününü taşıyor. Gece 00:00-03:00 (TR) arası girilmiş kayıtlar bir gün önce görünür.
-  Düzeltme kayıtları başka güne taşır; kullanıcı kararı bekliyor, uygulanmadı.
-- Limit sayacı: sürüm 00:00-03:00 (TR) arasında devreye girerse sayaç o gün bir kez 3 saat erken sıfırlanır.
-- `/geri_al` tek satır siler; `;` ile girilen beş hareketi geri almak beş çağrı ister. Çağrı bazlı silme için
-  satırlara çağrı kimliği (yeni sütun) gerekir. Kayıt düzeltme (silmeden değiştirme) komutu yok.
-- `/geri_al` sohbetten (`log_workout`) yazılan satırı da siler ve yaş sınırı yoktur: art arda çağrı eski kayıtlara iner.
-- Kayıt tavanı sabit (100) ve adminler için de geçerli. `/kaydet` hâlâ mesaj limitine sayılmıyor ve kullanıcı kaydı
-  oluşturuyor; açık pilotta kullanıcı sayısına tavan yok.
-- Eş anlamlı tablosu küçük ve İngilizce: "barfiks", "şınav" gibi Türkçe adlar ve tabloda olmayan yazımlar birleşmez.
-  "curl", "row" gibi genel adlar tablodaki varsayılan harekete bağlanır (curl = dumbbell bicep curl).
-- Yük önerisi programdaki tekrar hedefini bilmiyor; sabit adım kullanıyor. Vücut ağırlığı hareketlerine öneri yok.
-- "Hafta" kayan 7 gündür, pazartesiden başlayan takvim haftası değil.
-- Test yalıtımı yalnız `npm test` ile yüklenir. Tek dosyayı doğrudan `node --test` ile koşmak yerel `.env`'i okur,
-  `DB_PATH` vermeyen dosyada gerçek veritabanını açar. `isolation.test.js` bu durumda kırmızı olur ama diğerlerini durdurmaz.
-- Lint gerçek bir linter değil. eslint için bağımlılık kararı gerek.
-- Veri seti lisansı yalnız ticari olmayan kullanıma izinli; açık pilot ya da ücretli kullanımla çelişir.
-- `/verimi_sil` Telegram ID'sini ve günlük sayacı bırakıyor. Tam silme isteniyorsa karar gerek.
+- `--test` olmadan `node test/x.test.js` koşmak korumanın dışında: Node o durumda sürece işaret bırakmıyor.
+- `/profil` ekipman ve kısıtı düzeltmiyor. Motor ekipmanı veri setindeki İngilizce adla eşler, kısıtta yalnız bel, diz ve omuzu
+  tanır; komut başka değer kabul etse kullanıcı dikkate alındığını sanar. Bu alanlar sohbetten, model eliyle güncelleniyor.
+- Yedek dosyası şifresiz kişisel veri içerir; klasörü buluta eşitlemeden önce düşün. Geri yükleme elle (README).
+- `/geri_al` tek satır siler; `;` ile girilen beş hareket beş çağrı ister. Kayıt düzeltme komutu yok.
+- Kayıt tavanı sabit (100). Açık pilotta kullanıcı sayısına tavan yok.
+- Eş anlamlı tablosu küçük ve İngilizce: "barfiks", "şınav" birleşmez.
+- Yük önerisi programdaki tekrar hedefini bilmiyor, vücut ağırlığına öneri vermiyor. "Hafta" kayan 7 gün.
+- Plan Aşama 5'ten kalanlar: Dockerfile ve servis tanımı yok. Hatırlatmalar bilerek yapılmadı (lisans kararı ve senin onayın önce).
 
 ## Denendi, olmadı
-- `node --check a.js b.js`: yalnız ilk dosyayı denetler. Lint bu yüzden dosya başına bir süreç açar (~3,5 sn).
+- `node --check a.js b.js`: yalnız ilk dosyayı denetler. Lint bu yüzden dosya başına bir süreç açar.
 - Arka planda (`nohup`) test koşmak: çağrı bitince süreç ölüyor.
 - Git Bash'te `node -e '...'` içinde `(` geçen çok satırlı metin: kabuk sözdizimi hatası. Betiği dosyaya yazıp koş.
+- Çalışma kopyası CRLF (autocrlf), Git Bash'in `grep`/`od` araçları bunu göstermiyor. Betikle metin değiştirirken satır sonunu LF varsayma.
+- `NODE_TEST_CONTEXT`, `--test-isolation=none` ile koşunca ayarlanmıyor; koruma bu yüzden `--test` bayrağına da bakıyor.

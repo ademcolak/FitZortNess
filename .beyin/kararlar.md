@@ -87,3 +87,23 @@ Neden: `findExerciseByName` bulanık adımlar (LIKE, kelime eşleşmesi) içerir
 yanlış birleştirme yanlış yük önerisi verir, kaçan birleştirme yalnız öneriyi eksik bırakır.
 Kapsam: `canonicalExerciseName` (`aliasSeed` + kısaltma açılımı), yalnız `getLoadSuggestions` gruplamasında, okurken.
 Kayıtlı adlar değişmez. "Yük önerisi kuralı" (2026-12-09) aynen geçerli.
+
+## [2026-12-10] Test bağlamında yalıtım yoksa config hata verir (ajan kararı)
+Neden: `node --test` doğrudan koşulunca yerel `.env` okunuyor, `DB_PATH` vermeyen dosya gerçek veritabanını açıyordu.
+Yalıtımı kendiliğinden uygulamak yerine hata seçildi: `src` test desteğini içe aktarmaz, yanlış koşu sessizce geçmez.
+Kapsam: `src/config.js`; `NODE_TEST_CONTEXT` ya da `--test` bayrağı varken `ENV_FILE` yoksa yüklenmez. Bu işaretler yokken
+(`npm run bot`, `npm run backup`) davranış aynı. `--test` olmadan `node test/x.test.js` kapsam dışı kaldı.
+
+## [2026-12-10] Yedek ayrı komut, bot kendisi almaz (ajan kararı)
+Neden: Botun içine zamanlayıcı koymak kullanıcı yokken kendiliğinden çalışan kod demek; işletim sistemi zamanlayıcısı yeterli.
+Kapsam: `npm run backup` (`scripts/backup.js`), `node:sqlite` `backup` ile. Varsayılan `./backups`, son 14 yedek. Silme yalnız
+`fitzortness-YYYYAAGG-SSDDSS.db` adlarına uyar; kopya `integrity_check` geçmeden eski yedek silinmez. Plan Aşama 5'teki
+"günlük veritabanı yedeği" maddesinin komut kısmını kapatır; zamanlama kullanıcıda.
+
+## [2026-12-10] /profil yalnız hedef, seviye ve günü düzeltir (ajan kararı)
+Neden: Bu üç alanın kapalı değer kümesi var (araç şeması, üreticinin 3-5 gün aralığı). Ekipman ve kısıt serbest metin:
+motor ekipmanı veri setindeki İngilizce adla eşler, kısıtta yalnız bel, diz, omuzu tanır. Komut bunları kabul etse
+tanınmayan değer sessizce yok sayılır.
+Kapsam: `updateProfileField` (`src/coachTools.js`), mevcut satırda tek sütun `UPDATE`. Profil ya da kullanıcı kaydı oluşturmaz
+("Kullanıcı komutları kayıt oluşturmaz, limite sayılmaz, grupta veri göstermez" (2026-12-09) aynen geçerli), aktif programı
+değiştirmez. Yarım kalmış program taslağı aynı alanı taşıyorsa o da düzeltilir; yoksa taslak sonraki üretimde düzeltmeyi ezerdi.
