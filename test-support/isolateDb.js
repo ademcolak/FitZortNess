@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 // Test kosucusundan devralinan gecici yol korunur; kabuktan gelen baska bir DB_PATH (gercek dosya olabilir) ezilir.
-const inherited = path.resolve(process.env.DB_PATH || ".");
+const inherited = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : "";
 const dir = inherited.startsWith(os.tmpdir() + path.sep)
   ? path.dirname(inherited)
   : fs.mkdtempSync(path.join(os.tmpdir(), "fitzortness-test-"));

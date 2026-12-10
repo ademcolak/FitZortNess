@@ -72,7 +72,7 @@ Admin komutları (`/admin_users`, `/admin_usage`, `/admin_logs`, `/admin_errors`
 
 ## Testler ve CI
 
-`npm test` (`node --test`) tüm birim ve entegrasyon testlerini koşar. Testler geçici veritabanı kullanır ve yerel `.env` ile `allowed-users.txt` dosyalarını okumaz ([test-support/isolateDb.js](./test-support/isolateDb.js)); bu yalıtım yalnız `npm test` ile yüklenir, dosyayı doğrudan `node --test` ile koşma. Telegram ve model çağrıları sahte `fetch` ile karşılanır.
+`npm test` (`node --test`) tüm birim ve entegrasyon testlerini koşar. Testler geçici veritabanı kullanır ve yerel `.env` ile `allowed-users.txt` dosyalarını okumaz ([test-support/isolateDb.js](./test-support/isolateDb.js)); bu yalıtımı `npm test` yükler. Tek dosya için `npm test -- test/dosya.test.js` kullan. Dosyayı doğrudan `node --test test/dosya.test.js` ile koşarsan `src/config.js` yüklenmeyi reddeder: yerel `.env` okunmaz, gerçek veritabanı açılmaz. `--test` olmadan `node test/dosya.test.js` bu korumanın dışındadır, öyle koşma. Telegram ve model çağrıları sahte `fetch` ile karşılanır.
 
 GitHub Actions ([.github/workflows/test.yml](./.github/workflows/test.yml)) her push ve pull request'te Node 24 ile `npm ci`, `npm run lint` ve `npm test` çalıştırır. `npm run lint` bağımlılıksızdır ([scripts/lint.js](./scripts/lint.js)): her `.js` dosyasını `node --check` ile denetler, unutulmuş `debugger` ve `test.only` satırlarını yakalar; stil ya da kullanılmayan değişken denetimi yapmaz. Egzersiz veri seti depoda tutulmadığı için ona bağlı tek test (`test/bootstrap.integration.test.js`) CI'da gerekçesiyle atlanır; veri seti indirilmiş yerel kurulumda koşar.
 

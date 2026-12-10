@@ -16,6 +16,12 @@ export function loadEnv(filePath = ".env") {
   }
 }
 
+// node --test, test sureclerine ve onlarin alt sureclerine NODE_TEST_CONTEXT verir (--test-isolation=none iken yalniz
+// --test bayragi gorulur). Yalitim (test-support/isolateDb.js) yuklenmediyse yerel .env ve gercek veritabanina gitmeden dur.
+if ((process.env.NODE_TEST_CONTEXT || process.execArgv.includes("--test")) && !process.env.ENV_FILE) {
+  throw new Error("Test yalitimi yuklenmedi: yerel .env ve gercek veritabani kullanilmaz. Testi \"npm test\" ya da tek dosya icin \"npm test -- test/dosya.test.js\" ile kos.");
+}
+
 // ENV_FILE yalnizca testler icin: yerel .env yerine baska (olmayan) bir dosya gosterilir.
 loadEnv(process.env.ENV_FILE || ".env");
 
