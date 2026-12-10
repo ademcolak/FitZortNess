@@ -1,0 +1,48 @@
+services:
+  bot:
+    build: .
+    image: fitzortness
+    init: true
+    restart: unless-stopped
+    env_file:
+      # raw: degerler .env'de yazildigi gibi alinir ($ ve tirnak yorumlanmaz), src/config.js ile ayni.
+      - path: .env
+        format: raw
+    # environment, env_file'i ezer: .env'deki goreli yollar konteynerde volume disina dusmesin.
+    environment:
+      DB_PATH: /app/data/fitzortness.db
+      BACKUP_DIR: /app/backups
+      DATASET_PATH: /app/vendor/exercises-dataset/data/exercises.json
+      TELEGRAM_ALLOWED_USER_IDS_FILE: /app/allowed-users.txt
+    # Bot kilidi /tmp'de PID tutar ve konteynerde PID her acilista aynidir.
+    # tmpfs her baslatmada bosalir; yoksa temiz kapanmayan konteyner "already running" deyip acilmaz.
+    tmpfs:
+      - /tmp
+    volumes:
+      - data:/app/data
+      - backups:/app/backups
+      # create_host_path: false -> dosya yoksa Docker onun yerine klasor olusturmaz, hata verir.
+      - type: bind
+        source: ./allowed-users.txt
+        target: /app/allowed-users.txt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./admin-users.txt
+        target: /app/admin-users.txt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./vendor/exercises-dataset/data
+        target: /app/vendor/exercises-dataset/data
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  data:
+    name: fitzortness-data
+  backups:
+    name: fitzortness-backups

@@ -63,6 +63,29 @@ npm run backup -- D:/yedek 30        # hedef klasör ve saklanacak yedek sayıs�
 
 Bot yedeği kendisi almaz. Günlük yedek için komutu işletim sisteminin zamanlayıcısına (Windows Görev Zamanlayıcı, cron) bağla. Geri yüklemek için botu durdur, yedek dosyasını `DB_PATH` yoluna kopyala.
 
+## Docker ile çalıştırma
+
+Önce [Kurulum](#kurulum) adımlarını yap: `.env`, `allowed-users.txt`, `admin-users.txt` ve `vendor/exercises-dataset/data` hazır olmalı. Bunların hiçbiri imaja girmez ([.dockerignore](./.dockerignore) dışarıda tutar, [Dockerfile](./Dockerfile) yalnız `src`, `scripts`, `knowledge` ve `media` klasörlerini kopyalar). [compose.yaml](./compose.yaml) çalıştırırken `.env` değerlerini ortam değişkeni olarak verir, iki kullanıcı listesini ve veri setini salt okunur bağlar. Bu üç yoldan biri eksikse konteyner hata verip açılmaz.
+
+```bash
+docker compose build                      # imajı derler (Node 24 slim, root olmayan node kullanıcısı)
+docker compose up -d                      # botu başlatır; aynı token ile yereldeki npm run bot kapalı olmalı
+docker compose logs -f bot                # "FitZortNess bot running." satırını bekle
+docker compose exec bot npm run backup    # konteyner içinde yedek alır
+docker compose cp bot:/app/backups ./docker-backups   # yedekleri konteynerden dışarı kopyalar
+docker compose down                       # durdurur; volume'lar kalır
+```
+
+Veritabanı `fitzortness-data` (`/app/data`), yedekler `fitzortness-backups` (`/app/backups`) adlı volume'da durur ve `docker compose down` ile silinmez. `docker compose down -v` ya da `docker volume rm` ikisini de siler. compose.yaml `DB_PATH` ve `BACKUP_DIR` değerlerini bu yollara sabitler; `.env` içindeki göreli yollar konteynerde geçerli olmaz.
+
+Volume boş başlar, yereldeki `data/fitzortness.db` konteynerde görünmez. Mevcut veriyi taşımak için botu durdur, `npm run backup` ile yedek al ve ilk `up` öncesinde yedeği volume'a kopyala:
+
+```bash
+docker compose run --rm --no-deps -v ./backups:/from:ro --entrypoint cp bot /from/fitzortness-YYYYAAGG-SSDDSS.db /app/data/fitzortness.db
+```
+
+`npm run setup:check` konteynerde çalışmaz, çünkü `.env` dosyasını arar ve imajda o dosya yoktur. Kontrolü konteynerin dışında koş. Günlük yedek için `docker compose exec -T bot npm run backup` komutunu işletim sisteminin zamanlayıcısına bağla.
+
 ## Komutlar
 
 Bot esas olarak serbest metinle kullanılır; komutlar kayıtlı veriyi görmek, silmek ve modelsiz günlük kaydı eklemek içindir. Komutlar günlük mesaj limitine sayılmaz. Kişisel veri içeren komutlar yalnızca özel sohbette çalışır.

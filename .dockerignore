@@ -1,0 +1,23 @@
+# Gizli degerler ve kullanici listeleri: imaja ve build baglamina girmez
+.env*
+!.env.example
+allowed-users.txt
+admin-users.txt
+*-users.txt
+
+# Calisma verisi: veritabani, yedekler, veri seti (volume ya da salt okunur baglama ile gelir)
+data/
+backups/
+vendor/
+logs/
+*.log
+
+# Imajda gereksiz
+.git
+.github
+.beyin
+node_modules
+test/
+test-support/
+docs/
+.vscode/
