@@ -83,6 +83,28 @@ test("more than twenty entries in one call are rejected", () => {
   assert.deepEqual(rowsOf(user.id), []);
 });
 
+test("a user can write at most 100 log rows in a rolling 24 hours, whichever day they are dated", () => {
+  const user = newUser();
+  const other = newUser();
+  const seed = getDb().prepare("INSERT INTO workout_logs (user_id, performed_on, exercise_name, sets, reps, created_at) VALUES (?, ?, 'Squat', 1, 1, datetime('now', ?))");
+  for (let index = 0; index < 95; index += 1) seed.run(user.id, TODAY, "-23 hours");
+  for (let index = 0; index < 50; index += 1) seed.run(user.id, TODAY, "-25 hours");
+  const entries = (count) => Array.from({ length: count }, () => ({ exercise_name: "Plank", sets: 1, reps: 30 }));
+
+  const overflow = logWorkout(user.id, { entries: entries(6), daysAgo: 9 }, { today: TODAY });
+  assert.equal(overflow.ok, false);
+  assert.match(overflow.error, /en fazla 100 satir.*su an 95/);
+  assert.equal(rowsOf(user.id).length, 145);
+
+  assert.equal(logWorkout(user.id, { entries: entries(5), daysAgo: 9 }, { today: TODAY }).ok, true);
+  assert.match(runUserCommand({ name: "/kaydet", args: ["plank", "3x30"], userId: user.id, today: TODAY }), /^Kaydedilmedi\. Gunluk kayit siniri/);
+  assert.equal(rowsOf(user.id).length, 150);
+  assert.equal(logWorkout(other.id, { entries: entries(1) }, { today: TODAY }).ok, true);
+
+  runUserCommand({ name: "/geri_al", userId: user.id });
+  assert.equal(logWorkout(user.id, { entries: entries(1) }, { today: TODAY }).ok, true);
+});
+
 test("workout text is parsed into entries and a day offset", () => {
   assert.deepEqual(parseWorkoutText("bench press 3x8 60"), { entries: [{ exercise_name: "bench press", sets: 3, reps: 8, weight_kg: 60 }], daysAgo: 0 });
   assert.deepEqual(parseWorkoutText("Squat 5 X 5 82,5kg; plank 3x30 dün"), {

@@ -2,6 +2,8 @@ import { getDb } from "./db.js";
 
 const MAX_DAYS_AGO = 30;
 const MAX_ENTRIES = 20;
+// Kullanici basina son 24 saatte yazilabilecek satir. /kaydet mesaj limitine sayilmadigi icin tavan burada.
+const MAX_ROWS_PER_DAY = 100;
 const SUMMARY_WORKOUT_DAYS = 5;
 const SUGGESTION_WINDOW_DAYS = 28;
 
@@ -62,6 +64,12 @@ export function logWorkout(userId, { entries = [], daysAgo = 0 } = {}, { databas
   }
   if (!cleaned.length) return { ok: false, error: "Kaydedilecek hareket yok." };
   if (cleaned.length > MAX_ENTRIES) return { ok: false, error: `Tek seferde en fazla ${MAX_ENTRIES} hareket kaydedilebilir.` };
+
+  // created_at (UTC) uzerinden kayan 24 saat: days_ago ile baska gunlere yazmak tavani asmaz.
+  const recent = database.prepare("SELECT COUNT(*) AS count FROM workout_logs WHERE user_id = ? AND created_at > datetime('now', '-1 day')").get(userId).count;
+  if (recent + cleaned.length > MAX_ROWS_PER_DAY) {
+    return { ok: false, error: `Gunluk kayit siniri: son 24 saatte en fazla ${MAX_ROWS_PER_DAY} satir kaydedilebilir (su an ${recent}).` };
+  }
 
   const performedOn = shiftDate(today, -offset);
   const insert = database.prepare("INSERT INTO workout_logs (user_id, performed_on, exercise_name, sets, reps, weight_kg) VALUES (?, ?, ?, ?, ?, ?)");
