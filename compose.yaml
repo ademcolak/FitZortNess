@@ -3,7 +3,8 @@ services:
     build: .
     image: fitzortness
     init: true
-    restart: unless-stopped
+    # restart ilkesi bilerek yok: Docker Desktop her acildiginda bot gercek token ile kendiliginden baslamasin.
+    # Surekli calissin istersen buraya "restart: unless-stopped" ekle.
     env_file:
       # raw: degerler .env'de yazildigi gibi alinir ($ ve tirnak yorumlanmaz), src/config.js ile ayni.
       - path: .env

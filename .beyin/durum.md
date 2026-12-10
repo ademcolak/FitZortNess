@@ -25,8 +25,8 @@ Son dal (`claude/yalitim-yedek-profil`), o da main'de:
 - 94cf5d3 `/profil hedef kas|yag|kuvvet|genel`, `/profil seviye baslangic|orta|ileri`, `/profil gun 3|4|5`. Yalnız mevcut profili
   değiştirir, kayıt oluşturmaz, aktif programa dokunmaz. Menüdeki `/profil` açıklaması değişti.
 
-Docker (45e078c, `claude/docker-volume`): `Dockerfile`, `.dockerignore`, `compose.yaml`, README bölümü. Daemon kapalıydı: imaj
-derlenmedi, compose hiç koşulmadı. Veritabanı ve yedekler `fitzortness-data` ve `fitzortness-backups` volume'unda; `.env`, kullanıcı
+Docker (45e078c, `claude/docker-volume`): `Dockerfile`, `.dockerignore`, `compose.yaml`, README bölümü. Üst ajan Docker'ı açıp imajı derledi (sonra imajı silip
+Docker'ı kapattı): imajda gizli dosya yok, `node` kullanıcısı, konteynerde `npm run backup` boş test DB'siyle çalıştı. `compose up` hiç koşulmadı; otomatik yeniden başlatma ilkesi bilerek kaldırıldı. Veritabanı ve yedekler `fitzortness-data` ve `fitzortness-backups` volume'unda; `.env`, kullanıcı
 listeleri ve veri seti imaja girmez, çalıştırırken verilir ya da salt okunur bağlanır. `npm run bot` yolu değişmedi.
 
 ## Sıradaki: seni bekleyen
@@ -50,7 +50,7 @@ listeleri ve veri seti imaja girmez, çalıştırırken verilir ya da salt okunu
 - Kayıt tavanı sabit (100). Açık pilotta kullanıcı sayısına tavan yok.
 - Eş anlamlı tablosu küçük ve İngilizce: "barfiks", "şınav" birleşmez.
 - Yük önerisi programdaki tekrar hedefini bilmiyor, vücut ağırlığına öneri vermiyor. "Hafta" kayan 7 gün.
-- Plan Aşama 5'ten kalanlar: Dockerfile ve compose var ama derlenip denenmedi. Hatırlatmalar bilerek yapılmadı (lisans kararı ve senin onayın önce).
+- Plan Aşama 5'ten kalanlar: Dockerfile derlendi ve doğrulandı; `docker compose up` (gerçek token, volume'lar, tmpfs kilit çözümü) denenmedi. Hatırlatmalar bilerek yapılmadı (lisans kararı ve senin onayın önce).
 
 ## Denendi, olmadı
 - `node --check a.js b.js`: yalnız ilk dosyayı denetler. Lint bu yüzden dosya başına bir süreç açar.
