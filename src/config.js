@@ -16,7 +16,8 @@ export function loadEnv(filePath = ".env") {
   }
 }
 
-loadEnv();
+// ENV_FILE yalnizca testler icin: yerel .env yerine baska (olmayan) bir dosya gosterilir.
+loadEnv(process.env.ENV_FILE || ".env");
 
 export const config = {
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || "",
