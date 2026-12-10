@@ -29,3 +29,5 @@ günlük ve limit sayacı Europe/Istanbul gününe geçti (migrasyon yok), bağ�
 `/geri_al` son günlük satırını siler; kullanıcı başına 24 saatte 100 satır tavanı; yük önerisinde "bench" ile
 "bench press" tek hareket. `user_version` migrasyonu gereksiz bulundu, yapılmadı. 246 test geçti, lint temiz.
 Push ve birleştirme yapılmadı.
+
+## [2026-12-10] birleştirme | claude/geri-al-kayit-siniri doğrulandı, main'e alındı, push edildi; CI yeşil.

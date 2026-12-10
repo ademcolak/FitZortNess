@@ -1,8 +1,8 @@
 # Durum
-Tarih: 2026-12-10 · Dal: claude/geri-al-kayit-siniri · Son commit: 96ad8f6 (+ bu kayıt) · Yazan: Claude
+Tarih: 2026-12-10 · Dal: main · Son commit: bd3c9f7 (+ bu kayıt) · Yazan: Claude
 
 ## Şu an
-Dal `main`'den (8a41149) açıldı; dört iş commit'i ve bu kayıt var. `main`'e alınmadı, push edilmedi.
+`claude/geri-al-kayit-siniri` üst ajanca okunup doğrulandı, `main`'e alındı, push edildi; CI yeşil.
 `npm test`: 246/246 (Windows, Node 24.16). `npm run lint`: 76 dosya, 0 sorun.
 Bot bu oturumda çalıştırılmadı; `/geri_al` ve kayıt tavanı gerçek Telegram'da denenmedi.
 Şema değişmedi, mevcut satırlara dokunan migrasyon yok.
