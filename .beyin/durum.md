@@ -1,8 +1,8 @@
 # Durum
-Tarih: 2026-12-10 · Dal: claude/yalitim-yedek-profil (main'den; birleştirilmedi, push yok) · Son commit: 94cf5d3 (+ bu kayıt) · Yazan: Claude
+Tarih: 2026-12-10 · Dal: main · Son commit: 8dc9c5d (+ bu kayıt) · Yazan: Claude
 
 ## Şu an
-main = origin/main = 98db065, CI yeşil. Bu dalda üç kod commit'i var: `npm test` 258/258, `npm run lint` 78 dosya 0 sorun.
+main = origin/main, CI yeşil. Üst ajan her dalı okuyup testleri yeniden koşarak main'e aldı. `npm test` 258/258, `npm run lint` 78 dosya 0 sorun.
 Bot hiçbir ajan oturumunda çalıştırılmadı. Aşağıdaki davranışların hiçbiri gerçek Telegram'da denenmedi.
 Şema değişmedi, mevcut satırlara dokunan migrasyon yok. `npm run backup` gerçek veritabanına karşı koşulmadı.
 
@@ -17,7 +17,7 @@ Botu main'den başlatınca yürürlükte olur. Hiçbiri veri taşımadı. Geri a
   tablonun varsayılan hareketine bağlanır (curl = dumbbell bicep curl). Kayıtlı adlar değişmez.
 - Bağımlılıksız lint (2bef272): sözdizimi, `debugger`, `test.only`. Botun davranışını etkilemez.
 
-Bu dalda, main'e alınınca canlı:
+Son dal (`claude/yalitim-yedek-profil`), o da main'de:
 - bd5b5b9 Test yalıtımı: `node --test test/x.test.js` doğrudan koşulursa `src/config.js` hata verip durur, yerel `.env` okunmaz,
   gerçek veritabanı açılmaz. Tek dosya için `npm test -- test/x.test.js`. `npm run bot` yolu aynı; alt süreç testiyle kanıtlı.
 - e72a253 `npm run backup -- [klasör] [adet]`: `fitzortness-YYYYAAGG-SSDDSS.db` (UTC), varsayılan `./backups` ve son 14 yedek
@@ -26,7 +26,7 @@ Bu dalda, main'e alınınca canlı:
   değiştirir, kayıt oluşturmaz, aktif programa dokunmaz. Menüdeki `/profil` açıklaması değişti.
 
 ## Sıradaki: seni bekleyen
-1. Dal main'e alındıysa botu başlatmadan önce `npm run backup` ile ilk yedeği al.
+1. Botu başlatmadan önce `npm run backup` ile ilk yedeği al.
 2. Botu başlat, birlikte deneyelim: `/help` ve menü, `/kaydet squat 5x5 80; plank 3x30`, `/geri_al` (plank silinmeli), `/gunluk`,
    `/profil`, `/profil gun 4`, `/program`, `/verimi_sil` (yalnız ilk adım), sohbetten "bugün bench 3x8 60 kg yaptım".
 3. Eski günlük satırları UTC gününü taşıyor; 00:00-03:00 (TR) arası girilenler bir gün önce görünür. Taşınsın mı? Uygulanmadı.

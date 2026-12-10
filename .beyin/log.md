@@ -36,3 +36,5 @@ Push ve birleştirme yapılmadı.
 `claude/yalitim-yedek-profil` dalında üç commit: `node --test` doğrudan koşulursa config yüklenmez; `npm run backup` tarihli
 yedek alır ve son 14'ü tutar; `/profil` hedef, seviye ve haftalık günü düzeltir. Ekipman ve kısıt düzeltmesi bilerek yapılmadı.
 258 test geçti, lint temiz. Bot çalıştırılmadı, yedek gerçek veritabanına karşı koşulmadı. Push ve birleştirme yapılmadı.
+
+## [2026-12-10] birleştirme | claude/yalitim-yedek-profil doğrulandı (258 test), main'e alındı, push edildi.
