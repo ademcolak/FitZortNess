@@ -107,3 +107,17 @@ tanınmayan değer sessizce yok sayılır.
 Kapsam: `updateProfileField` (`src/coachTools.js`), mevcut satırda tek sütun `UPDATE`. Profil ya da kullanıcı kaydı oluşturmaz
 ("Kullanıcı komutları kayıt oluşturmaz, limite sayılmaz, grupta veri göstermez" (2026-12-09) aynen geçerli), aktif programı
 değiştirmez. Yarım kalmış program taslağı aynı alanı taşıyorsa o da düzeltilir; yoksa taslak sonraki üretimde düzeltmeyi ezerdi.
+
+## [2026-12-10] Konteynerde veri volume'da, gizli dosyalar ve veri seti imajın dışında (ajan kararı)
+Neden: İmaj paylaşılırsa ya da silinirse token, kullanıcı ID'leri ve veritabanı onunla gitmesin. Veri seti 380 MB ve lisansı
+ticari olmayan kullanımla sınırlı, depoda da yok; imaja gömmek onu dağıtmak olurdu.
+Kapsam: Dockerfile `COPY . .` kullanmaz, yalnız `src`, `scripts`, `knowledge`, `media` kopyalar; `.dockerignore` ikinci engel.
+`compose.yaml` `DB_PATH` ve `BACKUP_DIR` değerlerini `/app/data` ve `/app/backups` volume'larına sabitler (`environment`,
+`env_file`'ı ezer; `.env`'deki göreli yol volume dışına düşmesin). Bind mount yerine adlandırılmış volume: Docker Desktop'ta
+Windows klasörüne bağlı SQLite WAL dosyasının kilitlenmesine güvenmedim. Bedeli: yereldeki veritabanı kendiliğinden görünmez, elle taşınır.
+
+## [2026-12-10] Konteynerde /tmp tmpfs, kilit koduna dokunulmadı (ajan kararı)
+Neden: `botInstanceLock` kilidi `/tmp`'de PID ile tutar. Konteynerde bot her açılışta aynı PID'i alır; temiz kapanmayan konteyner
+yeniden başlayınca eski kaydı canlı sanıp "already running" ile çıkardı. tmpfs her başlatmada boşalır.
+Kapsam: `compose.yaml` içinde `tmpfs: /tmp` ve `init: true`. `docker run` ile elle başlatan `--tmpfs /tmp` vermezse sorun geri gelir.
+Kodda "kayıtlı PID kendi PID'imse bayat say" düzeltmesi yapılmadı: aynı süreçte çift kilidi reddeden testle çelişir. Denenmedi.

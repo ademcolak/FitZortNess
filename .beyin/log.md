@@ -38,3 +38,9 @@ yedek alır ve son 14'ü tutar; `/profil` hedef, seviye ve haftalık günü düz
 258 test geçti, lint temiz. Bot çalıştırılmadı, yedek gerçek veritabanına karşı koşulmadı. Push ve birleştirme yapılmadı.
 
 ## [2026-12-10] birleştirme | claude/yalitim-yedek-profil doğrulandı (258 test), main'e alındı, push edildi.
+
+## [2026-12-10] geliştirme | Dockerfile, compose.yaml, .dockerignore
+`claude/docker-volume` dalında tek commit (45e078c): Node 24 slim imaj, root olmayan kullanıcı, veritabanı ve yedekler adlandırılmış
+volume'da, gizli değerler `env_file` ile, kullanıcı listeleri ve veri seti salt okunur bağlı. `.dockerignore` ve Dockerfile'ın
+kopyaladığı klasörler testle sabit. 260 test geçti, lint temiz. Docker daemon kapalıydı: imaj derlenmedi, konteyner çalıştırılmadı.
+Push ve birleştirme yapılmadı.
