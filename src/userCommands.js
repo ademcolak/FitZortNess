@@ -1,11 +1,13 @@
+import { updateProfileField } from "./coachTools.js";
 import { getActiveProgram, getDb, getProfile } from "./db.js";
+import { normalizeTurkishText } from "./exerciseSearch.js";
 import { formatProgram } from "./formatters.js";
 import { deleteUserData } from "./userData.js";
 import { deleteLastWorkoutLog, formatWorkoutEntry, formatWorkoutLogSummary, getLoadSuggestions, getPreviousWeekWorkoutTotals, getRecentWorkoutLogs, getWeeklyWorkoutTotals, localDateIso, logWorkout, parseWorkoutText, todayIso } from "./workoutLog.js";
 
 export const USER_COMMANDS = [
   { command: "program", description: "Aktif antrenman programini goster" },
-  { command: "profil", description: "Kayitli profil bilgilerini goster" },
+  { command: "profil", description: "Profili goster ya da duzelt: /profil gun 4" },
   { command: "kaydet", description: "Antrenman kaydi ekle: /kaydet bench press 3x8 60" },
   { command: "gunluk", description: "Antrenman kayitlari, haftalik ozet ve yuk onerisi" },
   { command: "geri_al", description: "Son antrenman kaydini (tek satir) sil" },
@@ -16,6 +18,18 @@ export const USER_COMMANDS = [
 const SELF_DELETE_CONFIRMATION = "onayla";
 const GOAL_LABELS = { muscle_gain: "kas kazanimi", fat_loss: "yag yakimi", strength: "kuvvet", general_fitness: "genel fitness" };
 const LEVEL_LABELS = { beginner: "baslangic", intermediate: "orta", advanced: "ileri" };
+const PROFILE_EDITS = {
+  hedef: { field: "goal", values: { kas: "muscle_gain", yag: "fat_loss", kuvvet: "strength", genel: "general_fitness" } },
+  seviye: { field: "level", values: { baslangic: "beginner", orta: "intermediate", ileri: "advanced" } },
+  gun: { field: "days_per_week" }
+};
+const PROFILE_EDIT_USAGE = [
+  "Duzeltmek icin:",
+  "/profil hedef kas | yag | kuvvet | genel",
+  "/profil seviye baslangic | orta | ileri",
+  "/profil gun 3 | 4 | 5",
+  "Ekipman, kisit ve diger bilgiler icin yeni program isterken degisen bilgiyi yazman yeterli."
+].join("\n");
 const LOG_USAGE = [
   "Kullanim: /kaydet hareket setxtekrar [kg] [dun | N gun once]",
   "Ornek: /kaydet bench press 3x8 60",
@@ -47,7 +61,7 @@ export function userHelpText() {
 export function runUserCommand({ name, args = [], userId = null, database = getDb(), today = todayIso() }) {
   if (name === "/help") return userHelpText();
   if (name === "/program") return programText(userId, database);
-  if (name === "/profil") return profileText(userId, database);
+  if (name === "/profil") return profileText(userId, database, args);
   if (name === "/kaydet") return saveWorkoutText(userId, args, database, today);
   if (name === "/gunluk") return workoutLogText(userId, database, today);
   if (name === "/geri_al") return undoLastWorkoutText(userId, database);
@@ -65,14 +79,26 @@ function programText(userId, database) {
   ].join("\n");
 }
 
-function profileText(userId, database) {
-  const profile = userId === null ? null : getProfile(userId, database);
+function profileText(userId, database, args = []) {
+  let profile = userId === null ? null : getProfile(userId, database);
   if (!profile) {
     return `Kayitli profilin yok. Program hazirlarken hedef, seviye, haftalik gun, ekipman ve kisit bilgilerini sorup kaydederim. ${CREATE_PROGRAM_HINT}`;
   }
 
+  let heading = "Kayitli profilin:";
+  if (args.length) {
+    const edit = PROFILE_EDITS[normalizeTurkishText(args[0])];
+    const text = args.slice(1).join(" ");
+    const value = edit?.values ? edit.values[normalizeTurkishText(text)] : text;
+    if (!edit || !value) return PROFILE_EDIT_USAGE;
+    const result = updateProfileField(userId, edit.field, value, database);
+    if (!result.ok) return `Degismedi. ${result.error}\n\n${PROFILE_EDIT_USAGE}`;
+    profile = getProfile(userId, database);
+    heading = "Profil guncellendi. Aktif programin degismedi; yeni bilgiyle program istersen normal bir cumleyle yeni program iste.\n\nKayitli profilin:";
+  }
+
   const lines = [
-    "Kayitli profilin:",
+    heading,
     `- Hedef: ${GOAL_LABELS[profile.goal] || profile.goal || "belirtilmemis"}`,
     `- Seviye: ${LEVEL_LABELS[profile.level] || profile.level || "belirtilmemis"}`,
     `- Haftalik antrenman gunu: ${profile.days_per_week || "belirtilmemis"}`,
@@ -90,7 +116,8 @@ function profileText(userId, database) {
   lines.push(
     "",
     `Son guncelleme: ${dateLabel(profile.updated_at)}`,
-    "Bir bilgiyi degistirmek icin yeni program isterken degisen bilgiyi yazman yeterli. Tum verini silmek icin /verimi_sil."
+    PROFILE_EDIT_USAGE,
+    "Tum verini silmek icin /verimi_sil."
   );
   return lines.join("\n");
 }

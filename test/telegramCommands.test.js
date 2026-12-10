@@ -4,7 +4,7 @@ import { getTelegramCommandSetupOperations } from "../src/telegramCommands.js";
 
 const USER_MENU = [
   { command: "program", description: "Aktif antrenman programini goster" },
-  { command: "profil", description: "Kayitli profil bilgilerini goster" },
+  { command: "profil", description: "Profili goster ya da duzelt: /profil gun 4" },
   { command: "kaydet", description: "Antrenman kaydi ekle: /kaydet bench press 3x8 60" },
   { command: "gunluk", description: "Antrenman kayitlari, haftalik ozet ve yuk onerisi" },
   { command: "geri_al", description: "Son antrenman kaydini (tek satir) sil" },

@@ -23,6 +23,7 @@ const PROGRAM_FIELDS = [
 
 const REQUIRED_PROGRAM_FIELDS = ["goal", "level", "days_per_week", "equipment", "injuries"];
 const MUSCLE_LIST_FIELDS = ["priority_muscles", "deemphasized_muscles"];
+const PROFILE_EDIT_FIELDS = ["goal", "level", "days_per_week"];
 
 export const COACH_TOOLS = [
   {
@@ -171,6 +172,26 @@ export function createCoachToolExecutor(userId, { userMessage = "", database = g
     if (name === "get_active_program") return readActiveProgram(userId, database);
     if (name === "explain_exercise_form") return explainExerciseForm(userId, args, database, onExerciseAnimation);
   };
+}
+
+// /profil duzeltmesi: mevcut profil satirinda tek alan degisir, satir olusturulmaz.
+// Kurallar prepare_training_program ile ayni: arac semasi ve ureticinin gun araligi.
+export function updateProfileField(userId, field, rawValue, database = getDb()) {
+  let value = rawValue;
+  if (field === "days_per_week") {
+    const validation = validateTrainingDaysAnswer(String(rawValue), { context: "generator_training_days", humor: false });
+    if (validation.value === null) return { ok: false, error: validation.reply };
+    value = validation.value;
+  }
+  if (!PROFILE_EDIT_FIELDS.includes(field) || value === null || !toolArgumentValidators.get("prepare_training_program")({ [field]: value })) {
+    return { ok: false, error: "Gecersiz deger." };
+  }
+  const result = database.prepare(`UPDATE user_profiles SET ${field} = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?`).run(value, userId);
+  if (!result.changes) return { ok: false, error: "Kayitli profilin yok." };
+  // Yarim kalmis program taslagi profili ezer (mergeProgramContext); ayni alan taslakta varsa o da duzeltilir.
+  const draft = getDraft(userId, "program_creation", database);
+  if (Object.hasOwn(draft, field)) saveDraft(userId, "program_creation", { ...draft, [field]: value }, database);
+  return { ok: true };
 }
 
 function compileToolArgumentValidators(tools) {

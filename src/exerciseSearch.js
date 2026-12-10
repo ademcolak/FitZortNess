@@ -196,7 +196,7 @@ function normalize(value) {
   return String(value || "").toLowerCase();
 }
 
-function normalizeTurkishText(value) {
+export function normalizeTurkishText(value) {
   return String(value || "")
     .toLocaleLowerCase("tr-TR")
     .normalize("NFD")

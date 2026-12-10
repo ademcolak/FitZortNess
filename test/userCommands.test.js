@@ -116,6 +116,63 @@ test("/profil shows goal, level, days, equipment and limitations in Turkish", ()
   assert.doesNotMatch(reply, /Yas:|Boy:|Kilo:|Istenmeyen hareketler/);
 });
 
+function seedProfile(userId) {
+  getDb().prepare("INSERT INTO user_profiles (user_id, goal, level, days_per_week, equipment_json, injuries_json, updated_at) VALUES (?, 'strength', 'beginner', 3, '[\"dumbbell\"]', '[\"diz\"]', '2020-01-01 00:00:00')").run(userId);
+}
+
+test("/profil corrects goal, level and weekly days of the caller's own profile only", () => {
+  const user = newUser();
+  const other = newUser();
+  seedProfile(user.id);
+  seedProfile(other.id);
+
+  const goal = runUserCommand({ name: "/profil", args: ["Hedef", "YAĞ"], userId: user.id });
+  runUserCommand({ name: "/profil", args: ["seviye", "ileri"], userId: user.id });
+  runUserCommand({ name: "/profil", args: ["gün", "4"], userId: user.id });
+
+  assert.match(goal, /^Profil guncellendi\. Aktif programin degismedi/);
+  assert.match(goal, /- Hedef: yag yakimi/);
+  const profile = getProfile(user.id);
+  assert.deepEqual([profile.goal, profile.level, profile.days_per_week], ["fat_loss", "advanced", 4]);
+  assert.deepEqual([profile.equipment, profile.injuries], [["dumbbell"], ["diz"]]);
+  assert.notEqual(profile.updated_at, "2020-01-01 00:00:00");
+  const untouched = getProfile(other.id);
+  assert.deepEqual([untouched.goal, untouched.level, untouched.days_per_week, untouched.updated_at], ["strength", "beginner", 3, "2020-01-01 00:00:00"]);
+});
+
+test("/profil rejects unknown fields and out-of-range values without changing the row", () => {
+  const user = newUser();
+  seedProfile(user.id);
+
+  for (const args of [["gun", "6"], ["gun", "cok"], ["hedef", "ucmak"], ["hedef"], ["ekipman", "dumbbell"], ["goal", "strength"], ["updated_at", "x"]]) {
+    assert.match(runUserCommand({ name: "/profil", args, userId: user.id }), /\/profil gun 3 \| 4 \| 5/, args.join(" "));
+  }
+  assert.match(runUserCommand({ name: "/profil", args: ["gun", "6"], userId: user.id }), /^Degismedi\. .*3, 4 veya 5/);
+  const profile = getProfile(user.id);
+  assert.deepEqual([profile.goal, profile.level, profile.days_per_week, profile.updated_at], ["strength", "beginner", 3, "2020-01-01 00:00:00"]);
+});
+
+test("/profil with a correction creates no profile for a user who has none", () => {
+  const user = newUser();
+
+  assert.match(runUserCommand({ name: "/profil", args: ["gun", "4"], userId: user.id }), /Kayitli profilin yok/);
+  assert.match(runUserCommand({ name: "/profil", args: ["gun", "4"], userId: null }), /Kayitli profilin yok/);
+  assert.equal(getProfile(user.id), null);
+});
+
+test("a /profil correction also fixes the same field in a pending program draft", async () => {
+  const user = newUser();
+  seedProfile(user.id);
+  const execute = createCoachToolExecutor(user.id);
+  await execute("prepare_training_program", { days_per_week: 3, goal: "strength" });
+
+  runUserCommand({ name: "/profil", args: ["gun", "5"], userId: user.id });
+  const draft = await execute("prepare_training_program", {});
+
+  assert.equal(draft.collected.days_per_week, 5);
+  assert.equal(draft.collected.goal, "strength");
+});
+
 test("/verimi_sil asks for an explicit confirmation and deletes nothing", () => {
   const user = newUser();
   saveProfile(user.id);

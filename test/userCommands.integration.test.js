@@ -105,6 +105,27 @@ test("/program and /profil show the stored program and profile", () => {
   assert.deepEqual(result.otherRequests, []);
 });
 
+test("/profil corrects a field in a private chat, without a model call or a usage count", () => {
+  const result = runCommands(["/profil gun 5", "/profil"], { seed: true });
+
+  assert.match(result.sent[0], /^Profil guncellendi/);
+  assert.match(result.sent[1], /- Haftalik antrenman gunu: 5/);
+  assert.equal(result.profiles, 1);
+  assert.equal(result.usage, 0);
+  assert.equal(result.messages, 0);
+  assert.deepEqual(result.otherRequests, []);
+});
+
+test("/profil corrections are refused in a group and create nothing for a first-time user", () => {
+  const group = runCommands(["/profil gun 5"], { seed: true, chatType: "group" });
+  assert.match(group.sent[0], /yalnizca ozel sohbette/);
+
+  const firstTime = runCommands(["/profil gun 5"]);
+  assert.match(firstTime.sent[0], /Kayitli profilin yok/);
+  assert.equal(firstTime.users, 0);
+  assert.equal(firstTime.profiles, 0);
+});
+
 test("/verimi_sil deletes only after the second, explicit step", () => {
   const firstStep = runCommands(["/verimi_sil"], { seed: true });
   assert.match(firstStep.sent[0], /\/verimi_sil onayla/);
