@@ -7,7 +7,9 @@ Bot hiçbir ajan oturumunda çalıştırılmadı. Aşağıdaki davranışların 
 Şema değişmedi, mevcut satırlara dokunan migrasyon yok. `npm run backup` gerçek veritabanına karşı koşulmadı.
 
 ## Yapılan: ajan kararıyla, main'de canlı
-Botu main'den başlatınca yürürlükte olur. Her biri `git revert <hash>` ile geri alınır; hiçbiri veri taşımadı.
+Botu main'den başlatınca yürürlükte olur. Hiçbiri veri taşımadı. Geri alma `git revert <hash>`; bu dalın ucunda tek tek denedim:
+025bc6f, 96ad8f6, 2bef272 ve bu dalın üç commit'i temiz geri alınıyor, testler yeşil kalıyor. 460039f ve 7599f97 yalnız README'de
+çakışıyor. 30ec7f5, 4209c17 ve e92e2ae kodda çakışıyor (sonraki commit'ler üstlerine kurulu); elle çözmek gerek, kapatma ayarı yok.
 - Günlük ve limit günü Türkiye saatinde (30ec7f5). Geçişte sayaç bir kez 3 saat erken sıfırlanabilir. Geri alırsan gün yine UTC olur.
 - `/kaydet` (4209c17, 025bc6f): mesaj limitine sayılmaz, kullanıcı kaydı oluşturur. Tavan 24 saatte 100 satır (7599f97), adminler dahil.
 - `/geri_al` (460039f): tek satır siler, onay istemez, sohbetten yazılanı da siler, yaş sınırı yok. Silinen satır geri gelmez.
