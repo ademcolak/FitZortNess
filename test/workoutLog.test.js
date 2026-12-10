@@ -244,6 +244,20 @@ test("load suggestions compare the heaviest set of an exercise's last two workou
   assert.match(reply, /Agri ya da form bozulmasi varsa yuku artirma\.$/);
 });
 
+test("load suggestions treat known aliases of one exercise as the same exercise", () => {
+  const user = newUser();
+  const log = (daysAgo, exercise_name, weight_kg) => logWorkout(user.id, { entries: [{ exercise_name, sets: 3, reps: 8, weight_kg }], daysAgo }, { today: TODAY });
+  log(3, "bench", 60);
+  log(0, "Bench  Press", 60);
+  log(3, "incline bench", 40);
+  log(0, "bb row", 50);
+
+  assert.deepEqual(getLoadSuggestions(user.id, { today: TODAY }), [
+    "Bench Press: 60 kg'da 3 set x 8 tekrar iki antrenmandir tamam; siradakinde 62.5 kg dene."
+  ]);
+  assert.deepEqual(rowsOf(user.id).map((row) => row.exercise_name), ["bench", "Bench Press", "incline bench", "bb row"]);
+});
+
 test("only the five most recent workout days are listed and other users stay invisible", () => {
   const user = newUser();
   const other = newUser();

@@ -1,4 +1,5 @@
 import { getDb } from "./db.js";
+import { canonicalExerciseName } from "./exerciseSearch.js";
 
 const MAX_DAYS_AGO = 30;
 const MAX_ENTRIES = 20;
@@ -119,7 +120,8 @@ export function getPreviousWeekWorkoutTotals(userId, { database = getDb(), today
 }
 
 // Son 7 gunde yapilan agirlikli hareketlerde, hareketin son iki antrenman gununun en agir setini karsilastirir.
-// Vucut agirligi hareketleri ve tek kaydi olan hareketler icin oneri uretmez.
+// Vucut agirligi hareketleri ve tek kaydi olan hareketler icin oneri uretmez. Es anlamli adlar ("bench", "bench press")
+// yalnizca burada, okurken birlestirilir; kayitli adlar degismez.
 export function getLoadSuggestions(userId, { database = getDb(), today = todayIso() } = {}) {
   const rows = database.prepare(`
     SELECT performed_on, exercise_name, sets, reps, weight_kg
@@ -130,7 +132,7 @@ export function getLoadSuggestions(userId, { database = getDb(), today = todayIs
 
   const sessionsByExercise = new Map();
   for (const row of rows) {
-    const key = row.exercise_name.toLowerCase();
+    const key = canonicalExerciseName(row.exercise_name);
     const sessions = sessionsByExercise.get(key) || [];
     // Siralama geregi bir gunun ilk satiri o gunun en agir setidir.
     if (sessions.at(-1)?.performed_on !== row.performed_on) sessions.push(row);

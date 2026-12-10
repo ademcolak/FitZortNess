@@ -73,6 +73,13 @@ export function findExercises({ targetMuscles = [], equipment = [], patterns = [
     .map(toExercise);
 }
 
+// Ayni hareketin farkli yazimlarini ("bench", "bench press", "bb bench") tek anahtarda toplar.
+// Yalnizca birebir es anlamli tablosu kullanilir; bulanik eslesme farkli hareketleri birlestirebilir.
+export function canonicalExerciseName(name) {
+  const normalized = normalizeExerciseName(name);
+  return SEEDED_EXERCISE_ALIASES.get(normalized) || normalized;
+}
+
 export function findExerciseByName(name, { database = getDb() } = {}) {
   const rawName = normalize(name).trim();
   const normalizedInput = normalizeExerciseName(name).trim();
