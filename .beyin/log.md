@@ -23,3 +23,9 @@ günlük ve limit sayacı Europe/Istanbul gününe geçti (migrasyon yok), bağ�
 239 test geçti. Push ve birleştirme yapılmadı.
 
 ## [2026-12-09] birleştirme | claude/gunluk-ozet-kayit-saat doğrulandı, main'e alındı, push edildi; CI yeşil (lint adımı ilk kez koştu).
+
+## [2026-12-10] geliştirme | Test yalıtımı, /geri_al, kayıt tavanı, eş anlamlı ad eşleme
+`claude/geri-al-kayit-siniri` dalında dört commit: testler yerel `.env`, allowlist ve kabuktaki `DB_PATH`'ten ayrıldı;
+`/geri_al` son günlük satırını siler; kullanıcı başına 24 saatte 100 satır tavanı; yük önerisinde "bench" ile
+"bench press" tek hareket. `user_version` migrasyonu gereksiz bulundu, yapılmadı. 246 test geçti, lint temiz.
+Push ve birleştirme yapılmadı.

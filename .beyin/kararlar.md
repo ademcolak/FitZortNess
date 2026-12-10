@@ -54,3 +54,36 @@ Vücut ağırlığı ve tek kayıtlı hareketlere öneri yok.
 ## [2026-12-09] Lint bağımlılıksız, yalnız sözdizimi
 Neden: Yeni paket eklenmemesi istendi. Plan Aşama 0'daki "eslint + prettier" maddesinin yerine geçer.
 Kapsam: `scripts/lint.js` (`node --check`, `debugger`, `test.only`). Stil ve kullanılmayan değişken denetimi yok.
+
+## [2026-12-10] Yetki kapsamı (üst ajanın yorumu)
+Kullanıcı 2026-12-10'da "her şeye yetkin var, inisiyatif al" dedi. Üst ajan bunu şöyle yorumladı: commit, merge,
+push ve geri alınabilir tasarım kararları kapsamda. Hassas dosyaları (`.env`, allowlist dosyaları, veritabanı) okumak,
+botu başlatmak ve mevcut kullanıcı verisini değiştiren migrasyon hâlâ kapalı.
+
+## [2026-12-10] Günlük kayıt tavanı: kullanıcı başına 24 saatte 100 satır (ajan kararı)
+Neden: `/kaydet` mesaj limitine sayılmıyor; `TELEGRAM_ALLOW_ALL=true` iken herkes sınırsız satır yazabiliyordu.
+Mesaj limitine saymak yerine ayrı tavan seçildi: komut model maliyeti üretmez, günlük kaydı sohbet hakkını yememeli.
+"/kaydet kullanıcı kaydı oluşturur" (2026-12-09) kararında kullanıcıya bırakılan "limite sayılsın mı" sorusunu
+ajan kararıyla kapatır; kullanıcı değiştirebilir.
+Kapsam: `logWorkout` içinde, `/kaydet` ve `log_workout` için ortak, adminler dahil. Pencere `created_at` üzerinden
+kayan 24 saat: `days_ago` ile başka günlere yazmak tavanı aşmaz, saat dilimi hesabı gerekmez. Aşan çağrı hiç satır
+yazmaz. 100 sabit: set set kaydeden yoğun bir gün 40-50 satır tutar. `/geri_al` hak açar; depolama yine sınırlı kalır.
+Yeni tablo ya da sütun yok.
+
+## [2026-12-10] /geri_al tek satır siler, onay istemez (ajan kararı)
+Neden: Silme geri alınamaz; az silmek güvenli. Çağrı bazlı silme için satırları `created_at` ile gruplamak aynı
+saniyedeki iki çağrıyı birleştirir, doğrusu yeni sütun ister. Silinen satır yanıtta gösterilir, kullanıcı yeniden girebilir.
+Kapsam: çağıranın en büyük `id`'li `workout_logs` satırı; `log_workout` ile yazılmış olabilir. "Kullanıcı komutları
+kayıt oluşturmaz, limite sayılmaz, grupta veri göstermez" (2026-12-09) kuralına uyar.
+
+## [2026-12-10] PRAGMA user_version migrasyonu şimdilik yapılmadı (ajan kararı)
+Neden: Bu turdaki işlerin hiçbiri şema değişikliği gerektirmedi; numaralanacak migrasyon yok. Mevcut düzen
+(`CREATE TABLE IF NOT EXISTS` + `addColumnIfMissing`) eklemeli değişiklikler için yeterli ve tekrar koşulabilir.
+Sürüm altyapısı şimdi eklenirse kullanıcı yokken gerçek veritabanında ilk kez koşan, işlevi olmayan bir kod olur.
+Kapsam: Plan Aşama 3'teki madde, eklemeli olmayan ilk şema değişikliğine (sütun dönüştürme, veri taşıma) ertelendi.
+
+## [2026-12-10] Yük önerisinde ad eşleme yalnız birebir eş anlamlı tablosuyla (ajan kararı)
+Neden: `findExerciseByName` bulanık adımlar (LIKE, kelime eşleşmesi) içerir ve veri setinin yüklü olmasına bağlıdır;
+yanlış birleştirme yanlış yük önerisi verir, kaçan birleştirme yalnız öneriyi eksik bırakır.
+Kapsam: `canonicalExerciseName` (`aliasSeed` + kısaltma açılımı), yalnız `getLoadSuggestions` gruplamasında, okurken.
+Kayıtlı adlar değişmez. "Yük önerisi kuralı" (2026-12-09) aynen geçerli.
